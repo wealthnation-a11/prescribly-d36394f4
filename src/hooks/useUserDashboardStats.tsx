@@ -1,6 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+
+type DashboardAppointmentStatus = 'approved' | 'pending' | 'scheduled' | 'waiting' | 'paid' | 'active';
 
 export interface UserDashboardStats {
   totalConsultations: number;
@@ -8,10 +10,47 @@ export interface UserDashboardStats {
     id: string;
     doctorName: string;
     appointmentDate: string;
-    status: 'approved' | 'pending';
+    status: DashboardAppointmentStatus;
+    source: 'appointment' | 'consultation';
     notes?: string;
   } | null;
 }
+
+const localDateKey = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const parseAppointmentDateTime = (dateValue?: string | null, timeValue?: string | null) => {
+  if (timeValue) {
+    const fullDate = new Date(timeValue);
+    if (!Number.isNaN(fullDate.getTime()) && /\d{4}-\d{2}-\d{2}[T ]/.test(timeValue)) {
+      return fullDate;
+    }
+  }
+
+  if (!dateValue) return null;
+  const date = new Date(`${dateValue}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return null;
+  if (!timeValue) return date;
+
+  const match = timeValue.trim().match(/^(\d{1,2})(?::(\d{2}))?(?::(\d{2}))?\s*(AM|PM)?$/i);
+  if (match) {
+    let hours = Number(match[1]);
+    const minutes = Number(match[2] || 0);
+    const seconds = Number(match[3] || 0);
+    const period = match[4]?.toUpperCase();
+    if (period === 'PM' && hours < 12) hours += 12;
+    if (period === 'AM' && hours === 12) hours = 0;
+    date.setHours(hours, minutes, seconds, 0);
+    return date;
+  }
+
+  const fallback = new Date(`${dateValue}T${timeValue}`);
+  return Number.isNaN(fallback.getTime()) ? null : fallback;
+};
 
 export const useUserDashboardStats = () => {
   const { user } = useAuth();
@@ -31,63 +70,107 @@ export const useUserDashboardStats = () => {
     try {
       setLoading(true);
       setError(null);
+      const now = new Date();
 
-      // Fetch total completed consultations/appointments
-      const { count: totalConsultations, error: consultationsError } = await supabase
-        .from('appointments')
-        .select('*', { count: 'exact', head: true })
-        .eq('patient_id', user.id)
-        .eq('status', 'completed');
+      const [appointmentCountResult, sessionCountResult] = await Promise.all([
+        supabase
+          .from('appointments')
+          .select('id', { count: 'exact', head: true })
+          .eq('patient_id', user.id)
+          .eq('status', 'completed'),
+        supabase
+          .from('consultation_sessions')
+          .select('id', { count: 'exact', head: true })
+          .eq('patient_id', user.id)
+          .eq('status', 'completed'),
+      ]);
 
-      if (consultationsError) throw consultationsError;
+      if (appointmentCountResult.error) throw appointmentCountResult.error;
+      if (sessionCountResult.error) throw sessionCountResult.error;
 
-      // Fetch next upcoming appointment (approved or pending)
-      const { data: nextAppointmentData, error: appointmentError } = await supabase
-        .from('appointments')
-        .select(`
-          id,
-          scheduled_time,
-          doctor_id,
+      const today = localDateKey(now);
+      const [appointmentResult, sessionResult] = await Promise.all([
+        supabase
+          .from('appointments')
+          .select('id, doctor_id, status, scheduled_date, scheduled_time, notes')
+          .eq('patient_id', user.id)
+          .in('status', ['approved', 'pending'])
+          .gte('scheduled_date', today)
+          .order('scheduled_date', { ascending: true })
+          .limit(20),
+        supabase
+          .from('consultation_sessions')
+          .select('id, doctor_id, status, scheduled_at, created_at')
+          .eq('patient_id', user.id)
+          .in('status', ['scheduled', 'waiting', 'paid', 'active'])
+          .order('created_at', { ascending: false })
+          .limit(20),
+      ]);
+
+      if (appointmentResult.error) throw appointmentResult.error;
+      if (sessionResult.error) throw sessionResult.error;
+
+      const appointmentCandidates = (appointmentResult.data || []).flatMap((appointment) => {
+        const scheduledAt = parseAppointmentDateTime(appointment.scheduled_date, appointment.scheduled_time);
+        if (!scheduledAt || scheduledAt < now) return [];
+        return [{
+          id: appointment.id,
+          doctorId: appointment.doctor_id,
+          status: appointment.status as DashboardAppointmentStatus,
+          appointmentDate: scheduledAt.toISOString(),
+          source: 'appointment' as const,
+          notes: appointment.notes || undefined,
+        }];
+      });
+
+      const sessionCandidates = (sessionResult.data || []).flatMap((session) => {
+        const status = session.status as DashboardAppointmentStatus;
+        const isCurrentSession = ['waiting', 'paid', 'active'].includes(status);
+        const scheduledAt = session.scheduled_at ? new Date(session.scheduled_at) : null;
+        if (status === 'scheduled' && (!scheduledAt || scheduledAt < now)) return [];
+        if (!isCurrentSession && (!scheduledAt || scheduledAt < now)) return [];
+        return [{
+          id: session.id,
+          doctorId: session.doctor_id,
           status,
-          notes
-        `)
-        .eq('patient_id', user.id)
-        .in('status', ['approved', 'pending'])
-        .gte('scheduled_time', new Date().toISOString())
-        .order('scheduled_time', { ascending: true })
-        .limit(1)
-        .maybeSingle();
+          appointmentDate: scheduledAt && scheduledAt > now ? scheduledAt.toISOString() : now.toISOString(),
+          source: 'consultation' as const,
+        }];
+      });
 
-      if (appointmentError) throw appointmentError;
+      const candidates = [...appointmentCandidates, ...sessionCandidates].sort((a, b) => {
+        const aIsLive = a.source === 'consultation' && ['waiting', 'paid', 'active'].includes(a.status);
+        const bIsLive = b.source === 'consultation' && ['waiting', 'paid', 'active'].includes(b.status);
+        if (aIsLive !== bIsLive) return aIsLive ? -1 : 1;
+        return new Date(a.appointmentDate).getTime() - new Date(b.appointmentDate).getTime();
+      });
 
-      let nextAppointment = null;
-      
-      if (nextAppointmentData) {
-        // Fetch doctor profile separately to avoid join issues
-        const { data: doctorProfile } = await supabase
-          .from('profiles')
-          .select('first_name, last_name')
-          .eq('user_id', nextAppointmentData.doctor_id)
-          .maybeSingle();
+      let nextAppointment: UserDashboardStats['nextAppointment'] = null;
+      const next = candidates[0];
+      if (next) {
+        const { data: doctorProfile } = next.doctorId
+          ? await supabase
+              .from('profiles')
+              .select('first_name, last_name')
+              .eq('user_id', next.doctorId)
+              .maybeSingle()
+          : { data: null };
 
-        const doctorName = doctorProfile
-          ? `Dr. ${doctorProfile.first_name} ${doctorProfile.last_name}`
-          : 'Doctor';
-
+        const fullName = [doctorProfile?.first_name, doctorProfile?.last_name].filter(Boolean).join(' ');
         nextAppointment = {
-          id: nextAppointmentData.id,
-          doctorName,
-          appointmentDate: nextAppointmentData.scheduled_time,
-          status: nextAppointmentData.status as 'approved' | 'pending',
-          notes: nextAppointmentData.notes
+          id: next.id,
+          doctorName: fullName ? `Dr. ${fullName}` : next.doctorId ? 'Doctor' : 'Finding a doctor',
+          appointmentDate: next.appointmentDate,
+          status: next.status,
+          source: next.source,
+          notes: next.notes,
         };
       }
 
       setStats({
-        totalConsultations: totalConsultations || 0,
+        totalConsultations: (appointmentCountResult.count || 0) + (sessionCountResult.count || 0),
         nextAppointment,
       });
-
     } catch (err) {
       console.error('Error fetching dashboard stats:', err);
       setError('Failed to load dashboard statistics');
@@ -96,50 +179,24 @@ export const useUserDashboardStats = () => {
     }
   };
 
-  // Refresh stats when appointments are completed
-  const refreshConsultations = async () => {
-    if (!user?.id) return;
-    
-    const { count, error } = await supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .eq('patient_id', user.id)
-      .eq('status', 'completed');
-
-    if (!error) {
-      setStats(prev => ({
-        ...prev,
-        totalConsultations: count || 0
-      }));
-    }
-  };
-
   useEffect(() => {
-    fetchStats();
+    void fetchStats();
 
-    // Set up real-time subscription for appointment updates
+    if (!user?.id) return;
     const channel = supabase
-      .channel('user-dashboard-stats')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'appointments',
-          filter: `patient_id=eq.${user?.id}`
-        },
-        (payload) => {
-          console.log('Appointment change detected:', payload);
-          
-          // If appointment was completed, refresh consultation count
-          if (payload.new && (payload.new as any).status === 'completed') {
-            refreshConsultations();
-          }
-          
-          // Refresh all stats for any appointment changes
-          fetchStats();
-        }
-      )
+      .channel(`user-dashboard-stats-${user.id}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'appointments',
+        filter: `patient_id=eq.${user.id}`,
+      }, () => void fetchStats())
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'consultation_sessions',
+        filter: `patient_id=eq.${user.id}`,
+      }, () => void fetchStats())
       .subscribe();
 
     return () => {
@@ -147,11 +204,11 @@ export const useUserDashboardStats = () => {
     };
   }, [user?.id]);
 
-  return { 
-    stats, 
-    loading, 
-    error, 
+  return {
+    stats,
+    loading,
+    error,
     refreshStats: fetchStats,
-    refreshConsultations
+    refreshConsultations: fetchStats,
   };
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
@@ -7,7 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import { useUserRole } from '@/hooks/useUserRole';
 import { supabase } from '@/integrations/supabase/client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { 
   Activity,
@@ -34,6 +34,7 @@ interface ActivityItem {
 const EnhancedRecentActivity = () => {
   const { user } = useAuth();
   const { isDoctor } = useUserRole();
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState(isDoctor ? 'appointments' : 'diagnostics');
 
   // Fetch Health Diagnostics for patients
@@ -64,6 +65,21 @@ const EnhancedRecentActivity = () => {
       const { data: chatData } = await supabase
         .from('chat_sessions')
         .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      const { data: assessmentData } = await supabase
+        .from('user_assessments')
+        .select('id, assessment_type, score, created_at')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      // Only request the safe summary fields here; paid interpretation details remain behind get_scan_report.
+      const { data: scanData } = await supabase
+        .from('medical_result_scans')
+        .select('id, file_name, status, summary_teaser, created_at')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(5);
@@ -117,6 +133,33 @@ const EnhancedRecentActivity = () => {
         }));
       }
 
+      if (assessmentData) {
+        activities.push(...assessmentData.map(item => {
+          const label = (item.assessment_type || 'symptom check').replace(/[_-]/g, ' ');
+          return {
+            id: item.id,
+            title: 'Symptom Assessment',
+            description: item.score !== null && item.score !== undefined
+              ? `${label.charAt(0).toUpperCase()}${label.slice(1)} completed • Score ${item.score}`
+              : `${label.charAt(0).toUpperCase()}${label.slice(1)} completed`,
+            timestamp: item.created_at,
+            status: 'completed',
+            icon: <Stethoscope className="h-4 w-4 text-primary" />
+          };
+        }));
+      }
+
+      if (scanData) {
+        activities.push(...scanData.map(item => ({
+          id: item.id,
+          title: item.status === 'paid' ? 'Lab Result Interpreted' : 'Lab Result Submitted',
+          description: item.summary_teaser || item.file_name || 'Lab result submitted for interpretation',
+          timestamp: item.created_at,
+          status: item.status === 'paid' ? 'completed' : item.status || 'pending',
+          icon: <FileText className="h-4 w-4 text-blue-600" />
+        })));
+      }
+
       // Sort by timestamp, remove duplicates, and limit to 10
       const uniqueActivities = activities
         .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
@@ -136,6 +179,29 @@ const EnhancedRecentActivity = () => {
     queryKey: ['patient-prescriptions', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
+
+      if (!isDoctor) {
+        const { data, error } = await supabase
+          .from('prescriptions')
+          .select('id, medication, dosage, frequency, duration, status, created_at')
+          .eq('patient_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(10);
+
+        if (error) {
+          console.error('Error fetching patient prescriptions:', error);
+          return [];
+        }
+
+        return (data || []).map(item => ({
+          id: item.id,
+          title: item.medication || 'Prescription Received',
+          description: [item.dosage, item.frequency, item.duration].filter(Boolean).join(' • ') || 'Doctor-issued prescription',
+          timestamp: item.created_at,
+          status: item.status || 'active',
+          icon: <Pill className="h-4 w-4 text-green-600" />
+        }));
+      }
       
       const column = isDoctor ? 'doctor_id' : 'patient_id';
       
@@ -231,7 +297,46 @@ const EnhancedRecentActivity = () => {
         })
       );
 
-      return appointmentsWithProfiles;
+      if (isDoctor) return appointmentsWithProfiles;
+
+      const { data: sessionData, error: sessionError } = await supabase
+        .from('consultation_sessions')
+        .select('id, doctor_id, status, mode, consult_type, created_at, updated_at')
+        .eq('patient_id', user.id)
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (sessionError) {
+        console.error('Error fetching patient consultation sessions:', sessionError);
+      }
+
+      const sessionsWithProfiles = await Promise.all(
+        (sessionData || []).map(async (item) => {
+          const { data: profile } = item.doctor_id
+            ? await supabase
+                .from('profiles')
+                .select('first_name, last_name')
+                .eq('user_id', item.doctor_id)
+                .maybeSingle()
+            : { data: null };
+          const doctorName = profile
+            ? `${profile.first_name || ''} ${profile.last_name || ''}`.trim()
+            : '';
+          const mode = item.mode || item.consult_type || 'Consultation';
+          return {
+            id: item.id,
+            title: 'Doctor Consultation',
+            description: `${mode.charAt(0).toUpperCase()}${mode.slice(1)}${doctorName ? ` with Dr. ${doctorName}` : ' consultation'}`,
+            timestamp: item.updated_at || item.created_at,
+            status: item.status,
+            icon: <Stethoscope className="h-4 w-4 text-primary" />
+          };
+        })
+      );
+
+      return [...appointmentsWithProfiles, ...sessionsWithProfiles]
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .slice(0, 10);
     },
     enabled: !!user?.id,
     refetchInterval: 30000, // Refetch every 30 seconds for real-time updates
@@ -285,6 +390,42 @@ const EnhancedRecentActivity = () => {
     enabled: !!user?.id && isDoctor,
     refetchInterval: 30000, // Refetch every 30 seconds
   });
+
+  useEffect(() => {
+    if (!user?.id || isDoctor) return;
+
+    const channel = supabase
+      .channel(`patient-recent-activity-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_history', filter: `user_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['patient-diagnostics', user.id] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_diagnosis_history', filter: `user_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['patient-diagnostics', user.id] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_assessments', filter: `user_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['patient-diagnostics', user.id] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'medical_result_scans', filter: `user_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['patient-diagnostics', user.id] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'chat_sessions', filter: `user_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['patient-diagnostics', user.id] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'prescriptions', filter: `patient_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['patient-prescriptions', user.id] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments', filter: `patient_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['user-appointments', user.id, false] });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'consultation_sessions', filter: `patient_id=eq.${user.id}` }, () => {
+        queryClient.invalidateQueries({ queryKey: ['user-appointments', user.id, false] });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isDoctor, queryClient, user?.id]);
 
   const getStatusColor = (status: string) => {
     switch (status) {

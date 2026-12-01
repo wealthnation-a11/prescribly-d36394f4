@@ -265,6 +265,20 @@ export const UserDashboard = () => {
       };
     }
 
+    const activeStatusText: Record<string, { value: string; label: string; icon: string }> = {
+      active: { value: "In progress", label: "Consultation in progress", icon: "📞" },
+      waiting: { value: "Waiting", label: "Waiting for a doctor", icon: "⏳" },
+      paid: { value: "Ready", label: "Payment confirmed", icon: "✅" },
+    };
+
+    const activeStatus = activeStatusText[appointment.status];
+    if (activeStatus) {
+      return {
+        value: activeStatus.value,
+        trend: `${appointment.doctorName || 'Doctor'} • ${activeStatus.icon} ${activeStatus.label}`
+      };
+    }
+
     const date = new Date(appointment.appointmentDate);
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -292,7 +306,11 @@ export const UserDashboard = () => {
     });
 
     const statusIcon = appointment.status === 'approved' ? '✅' : '⏳';
-    const statusText = appointment.status === 'approved' ? 'Approved' : 'Pending';
+    const statusText = appointment.status === 'approved'
+      ? 'Approved'
+      : appointment.status === 'scheduled'
+        ? 'Scheduled'
+        : 'Pending';
 
     return {
       value: dateText,
@@ -326,7 +344,11 @@ export const UserDashboard = () => {
         icon: Clock,
         trend: nextAppointmentInfo.trend,
         color: "text-green-600",
-        href: (stats.nextAppointment && stats.nextAppointment.status === 'approved') ? "/chat" : "/book-appointment",
+        href: stats.nextAppointment?.source === 'consultation'
+          ? `/consultation/${stats.nextAppointment.id}/live`
+          : stats.nextAppointment?.status === 'approved'
+            ? "/chat"
+            : "/book-appointment",
         empty: !stats.nextAppointment
       }
     ];
