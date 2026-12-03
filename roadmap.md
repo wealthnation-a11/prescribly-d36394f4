@@ -1,10 +1,10 @@
 # Current tasks
 
 ## Track 1: Patient dashboard and notification fixes
-- [ ] Correct total consultation and next appointment metrics across appointments and consultation sessions.
-- [ ] Correct patient recent activity feeds for prescriptions, diagnostics, and appointments.
-- [ ] Improve blocked browser notification guidance and add an in-app visual/audio alert fallback.
-- [ ] Verify Track 1 with authenticated patient data and preview checks.
+- [x] Correct total consultation and next appointment metrics across appointments and consultation sessions.
+- [x] Correct patient recent activity feeds for prescriptions, diagnostics, and appointments.
+- [x] Improve blocked browser notification guidance and add an in-app visual/audio alert fallback.
+- [ ] Verify Track 1 with authenticated patient data. Blocked: temporary test-account creation was declined; no authenticated patient session is available.
 
 ## Later tracks
 - [ ] Track 2: Doctor portal and clinical consultation fixes from the consolidated task list.

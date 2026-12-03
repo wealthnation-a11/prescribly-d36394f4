@@ -35,7 +35,7 @@ export const RealtimeNotifications = () => {
   const [activeAlert, setActiveAlert] = useState<InAppAlert | null>(null);
   const seenAlerts = useRef(new Map<string, number>());
 
-  const showInAppAlert = useCallback((key: string, title: string, description: string, href?: string) => {
+  const showInAppAlert = useCallback((key: string, title: string, description: string, href?: string, variant?: 'default' | 'destructive') => {
     const now = Date.now();
     const lastShown = seenAlerts.current.get(key);
     if (lastShown && now - lastShown < 30000) return;
@@ -45,7 +45,7 @@ export const RealtimeNotifications = () => {
     }
 
     setActiveAlert({ id: `${key}-${now}`, title, description, href });
-    toast({ title, description, duration: 10000 });
+    toast({ title, description, variant, duration: 10000 });
     playInAppAlertChime();
     showBrowserNotification(title, description);
   }, [toast]);
@@ -97,9 +97,10 @@ export const RealtimeNotifications = () => {
         showInAppAlert(
           `notification:${notification.id}`,
           notification.title || 'PrescriblyCare',
-          notification.message || 'You have a new update.'
+          notification.message || 'You have a new update.',
+          undefined,
+          variant
         );
-        if (variant) toast({ title: notification.title, description: notification.message, variant });
 
         if (notification.type?.startsWith('appointment')) {
           queryClient.invalidateQueries({ queryKey: ['appointments'] });
