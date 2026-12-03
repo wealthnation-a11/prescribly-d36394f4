@@ -135,6 +135,7 @@ export const useUserDashboardStats = () => {
           status,
           appointmentDate: scheduledAt && scheduledAt > now ? scheduledAt.toISOString() : now.toISOString(),
           source: 'consultation' as const,
+          notes: undefined,
         }];
       });
 
