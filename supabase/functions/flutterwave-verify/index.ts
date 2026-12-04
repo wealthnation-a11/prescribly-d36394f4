@@ -90,9 +90,14 @@ serve(async (req) => {
     const consultationSessionId = meta.consultation_session_id || null
     const directDoctorId = meta.doctor_id || null
 
-    // Only the payer can settle this transaction
-    if (meta.user_id && meta.user_id !== user.id) {
+    // Every client-initiated payment must be tied to the account that started it.
+    if (typeof meta.user_id !== 'string' || meta.user_id !== user.id) {
       return new Response(JSON.stringify({ status: false, message: 'Payment belongs to another account' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403,
+      })
+    }
+    if (validation.data.tx_ref && validation.data.tx_ref !== txData.tx_ref) {
+      return new Response(JSON.stringify({ status: false, message: 'Payment reference does not match' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403,
       })
     }
@@ -195,14 +200,21 @@ serve(async (req) => {
         }
       }
     } else if (type === 'consultation' && appointmentId) {
-      // Get doctor_id from appointment
-      const { data: appointment } = await supabase
+      // Confirm ownership again before writing payment or changing appointment status.
+      const { data: appointment, error: appointmentError } = await supabase
         .from('appointments')
-        .select('doctor_id')
+        .select('id, patient_id, doctor_id')
         .eq('id', appointmentId)
-        .single()
+        .eq('patient_id', user.id)
+        .maybeSingle()
 
-      if (appointment) {
+      if (appointmentError || !appointment) {
+        return new Response(JSON.stringify({ status: false, message: 'Appointment not found for this account' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403,
+        })
+      }
+
+      {
         const { error: cpError } = await supabase
           .from('consultation_payments')
           .insert({
@@ -248,7 +260,7 @@ serve(async (req) => {
     console.error('Flutterwave verify error:', error)
     return new Response(JSON.stringify({
       status: false,
-      message: error.message,
+      message: error instanceof Error ? error.message : 'Unexpected error',
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       status: 500,

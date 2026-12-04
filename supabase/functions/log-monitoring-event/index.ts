@@ -23,12 +23,13 @@ async function getCaller(req: Request): Promise<{ userId: string | null; isServi
 }
 
 const requestSchema = z.object({
-  event_type: z.string().min(1).max(200),
-  entity_id: z.string().max(200).optional().nullable(),
-  event_data: z.record(z.unknown()).optional(),
-  success: z.boolean().default(true),
-  error_message: z.string().max(5000).optional().nullable(),
-  latency_ms: z.number().int().min(0).max(600000).optional().nullable(),
+  event_type: z.enum(['call_started', 'call_ended']),
+  entity_id: z.string().uuid(),
+  event_data: z.object({
+    appointment_id: z.string().uuid().optional(),
+    call_type: z.enum(['voice', 'video']).optional(),
+    duration_seconds: z.number().int().min(0).max(86400).optional(),
+  }).optional(),
 });
 
 serve(async (req) => {
@@ -56,14 +57,43 @@ serve(async (req) => {
       );
     }
 
-    const { event_type, entity_id, event_data, success, error_message, latency_ms } = validation.data;
+    const { event_type, entity_id, event_data } = validation.data;
+    let safeEventData: Record<string, unknown> = event_data || {};
+
+    if (!isService) {
+      const { data: callSession, error: callSessionError } = await supabase
+        .from('call_sessions')
+        .select('caller_id, receiver_id, appointment_id, call_type')
+        .eq('id', entity_id)
+        .maybeSingle();
+
+      if (
+        callSessionError
+        || !callSession
+        || (callSession.caller_id !== userId && callSession.receiver_id !== userId)
+        || (event_data?.appointment_id && event_data.appointment_id !== callSession.appointment_id)
+        || (event_data?.call_type && callSession.call_type && event_data.call_type !== callSession.call_type)
+      ) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden: call record is not in your care' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      safeEventData = event_type === 'call_started'
+        ? { appointment_id: callSession.appointment_id, call_type: callSession.call_type, actor_id: userId }
+        : { call_type: callSession.call_type, duration_seconds: event_data?.duration_seconds ?? null, actor_id: userId };
+    }
 
     const { data: log, error } = await supabase
       .from('monitoring_logs')
       .insert({
-        event_type, entity_id,
-        event_data: event_data || {},
-        success, error_message, latency_ms,
+        event_type,
+        entity_id,
+        event_data: safeEventData,
+        success: true,
+        error_message: null,
+        latency_ms: null,
         created_at: new Date().toISOString()
       })
       .select()

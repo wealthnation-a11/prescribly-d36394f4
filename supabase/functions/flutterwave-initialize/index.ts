@@ -39,11 +39,10 @@ const paymentSchema = z.object({
   plan: z.enum(['monthly', 'yearly']).optional(),
   currency: z.string().length(3).optional(),
   appointment_id: z.string().uuid().optional(),
-  metadata: z.any().optional(),
+  metadata: z.record(z.unknown()).optional(),
 })
 
 function expectedAmount(
-  supabase: ReturnType<typeof createClient>,
   type: 'subscription' | 'consultation',
   plan: string | undefined,
   currency: string,
@@ -96,6 +95,30 @@ serve(async (req) => {
 
     const { email, amount, type, plan, currency = 'USD', appointment_id, metadata: extraMetadata } = validation.data
 
+    const metadataAppointmentId = typeof extraMetadata?.appointment_id === 'string'
+      ? extraMetadata.appointment_id
+      : undefined
+    const metadataSessionValue = extraMetadata?.consultation_session_id
+    const consultationSessionId = typeof metadataSessionValue === 'string' ? metadataSessionValue : undefined
+
+    if (metadataAppointmentId !== undefined && !z.string().uuid().safeParse(metadataAppointmentId).success) {
+      return new Response(JSON.stringify({ error: 'Invalid appointment reference' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    if (metadataSessionValue !== undefined && (!consultationSessionId || !z.string().uuid().safeParse(consultationSessionId).success)) {
+      return new Response(JSON.stringify({ error: 'Invalid consultation reference' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+    if (appointment_id && metadataAppointmentId && appointment_id !== metadataAppointmentId) {
+      return new Response(JSON.stringify({ error: 'Conflicting appointment references' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const appointmentId = appointment_id ?? metadataAppointmentId
+
     const flutterwaveSecret = Deno.env.get('FLUTTERWAVE_SECRET_KEY')
     if (!flutterwaveSecret) {
       console.error('FLUTTERWAVE_SECRET_KEY not configured')
@@ -110,7 +133,7 @@ serve(async (req) => {
       .eq('base_currency', 'USD')
       .maybeSingle()
     const rate = rateRow?.rate && rateRow.rate > 0 ? rateRow.rate : 1
-    const expected = expectedAmount(supabase, type, plan, currency, rate)
+    const expected = expectedAmount(type, plan, currency, rate)
     const tolerance = Math.max(expected * 0.02, 1)
     if (Math.abs(amount - expected) > tolerance) {
       return new Response(JSON.stringify({
@@ -121,11 +144,52 @@ serve(async (req) => {
       })
     }
 
+    if (type === 'consultation') {
+      if (!appointmentId && !consultationSessionId) {
+        return new Response(JSON.stringify({ error: 'Consultation reference is required' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+
+      const serviceClient = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      )
+
+      if (appointmentId) {
+        const { data: ownedAppointment, error: appointmentError } = await serviceClient
+          .from('appointments')
+          .select('id')
+          .eq('id', appointmentId)
+          .eq('patient_id', user.id)
+          .maybeSingle()
+        if (appointmentError || !ownedAppointment) {
+          return new Response(JSON.stringify({ error: 'Appointment not found for this account' }), {
+            status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          })
+        }
+      }
+
+      if (consultationSessionId) {
+        const { data: ownedSession, error: sessionError } = await serviceClient
+          .from('consultation_sessions')
+          .select('id')
+          .eq('id', consultationSessionId)
+          .eq('patient_id', user.id)
+          .maybeSingle()
+        if (sessionError || !ownedSession) {
+          return new Response(JSON.stringify({ error: 'Consultation not found for this account' }), {
+            status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          })
+        }
+      }
+    }
+
     const tx_ref = `flw-${type}-${user.id}-${Date.now()}`
 
     // Caller metadata cannot override the payer identity or the payment type.
     const safeExtra = (extraMetadata && typeof extraMetadata === 'object')
-      ? Object.fromEntries(Object.entries(extraMetadata).filter(([k]) => !['user_id', 'type', 'plan'].includes(k)))
+      ? Object.fromEntries(Object.entries(extraMetadata).filter(([k]) => !['user_id', 'type', 'plan', 'appointment_id', 'consultation_session_id'].includes(k)))
       : {}
 
     const paymentPayload: Record<string, unknown> = {
@@ -150,7 +214,8 @@ serve(async (req) => {
         user_id: user.id,
         type,
         plan: plan || '',
-        appointment_id: appointment_id || '',
+        appointment_id: appointmentId || '',
+        consultation_session_id: consultationSessionId || '',
       },
     }
 
@@ -189,7 +254,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         status: false,
-        message: error.message,
+        message: error instanceof Error ? error.message : 'Unexpected error',
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

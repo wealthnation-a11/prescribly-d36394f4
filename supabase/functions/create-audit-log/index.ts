@@ -29,6 +29,34 @@ const requestSchema = z.object({
   details: z.record(z.unknown()).optional(),
 });
 
+async function userCanWriteAuditForRecord(
+  supabase: any,
+  diagnosisId: string,
+  userId: string,
+): Promise<boolean> {
+  const [appointmentResult, consultationResult, diagnosisResult, assessmentResult] = await Promise.all([
+    supabase.from('appointments').select('patient_id').eq('id', diagnosisId).maybeSingle(),
+    supabase.from('consultation_sessions').select('patient_id').eq('id', diagnosisId).maybeSingle(),
+    supabase.from('user_diagnosis_history').select('user_id').eq('id', diagnosisId).maybeSingle(),
+    supabase.from('user_assessments').select('user_id').eq('id', diagnosisId).maybeSingle(),
+  ]);
+
+  const ownerId = appointmentResult.data?.patient_id
+    ?? consultationResult.data?.patient_id
+    ?? diagnosisResult.data?.user_id
+    ?? assessmentResult.data?.user_id;
+
+  if (!ownerId) return false;
+  if (ownerId === userId) return true;
+
+  const [{ data: isApprovedDoctor }, { data: sharesCare }] = await Promise.all([
+    supabase.rpc('is_approved_doctor', { _user_id: userId }),
+    supabase.rpc('shares_care_relationship', { _a: userId, _b: ownerId }),
+  ]);
+
+  return Boolean(isApprovedDoctor && sharesCare);
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -62,6 +90,17 @@ serve(async (req) => {
         JSON.stringify({ error: 'Actor is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    if (!isService) {
+      const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' });
+      const hasAccess = isAdmin || (!!userId && await userCanWriteAuditForRecord(supabase, diagnosis_id, userId));
+      if (!hasAccess) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden: record is not in your care' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     const { data: auditLog, error } = await supabase

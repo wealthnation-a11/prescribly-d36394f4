@@ -16,3 +16,10 @@
 - [ ] Create and approve one test doctor, pharmacy, and logistics partner. Blocked: awaiting three accessible email addresses from the user.
 - [ ] Verify consultation-to-prescription-to-pharmacy-to-delivery using those accounts. Blocked: test partner accounts are not yet supplied.
 - [ ] Replace the existing contact email. Blocked: no replacement email supplied; keep the working inbox.
+
+## Selected security findings (17)
+- [x] Restrict cross-account notifications, diagnosis actions, audit writes, and call telemetry.
+- [x] Bind Paystack and Flutterwave payments to the authenticated payer and owned appointment.
+- [x] Validate generated-question dates, keep symptoms out of system prompts, and remove medical details from logs.
+- [x] Restrict blog publishing, facility visit-code lookup/confirmation, and unpaid consultation queue entry.
+- [x] Deploy affected functions, apply database safeguards, and update only the selected finding statuses.

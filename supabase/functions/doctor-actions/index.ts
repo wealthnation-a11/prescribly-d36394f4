@@ -106,6 +106,36 @@ serve(async (req) => {
 
     const { medications, diagnosis, instructions, notes, reason } = validation.data;
 
+    const { data: targetSession, error: targetSessionError } = await supabase
+      .from('diagnosis_sessions_v2')
+      .select('*')
+      .eq('id', sessionId)
+      .maybeSingle();
+    if (targetSessionError || !targetSession) {
+      return new Response(JSON.stringify({ error: 'Diagnosis session not found' }), {
+        status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (targetSession.doctor_id && targetSession.doctor_id !== user.id) {
+      return new Response(JSON.stringify({ error: 'Diagnosis session is assigned to another doctor' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (!['pending', 'completed'].includes(targetSession.status)) {
+      return new Response(JSON.stringify({ error: 'Diagnosis session is not available for review' }), {
+        status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const { data: sharesCare, error: careError } = await supabase.rpc('shares_care_relationship', {
+      _a: user.id,
+      _b: targetSession.user_id,
+    });
+    if (careError || !sharesCare) {
+      return new Response(JSON.stringify({ error: 'Diagnosis session is not in your care' }), {
+        status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     console.log(`Doctor ${user.id} performing ${action} on session ${sessionId}`);
 
     let updateData: any = {
@@ -265,7 +295,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         success: false, 
-        error: error.message 
+        error: error instanceof Error ? error.message : 'Internal server error'
       }),
       {
         status: 500,

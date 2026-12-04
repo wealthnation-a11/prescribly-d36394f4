@@ -70,6 +70,13 @@ serve(async (req) => {
     }
 
     const metadata = data.data.metadata || {};
+    if (metadata.user_id !== user.id) {
+      return new Response(
+        JSON.stringify({ status: false, message: 'Payment belongs to another account' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     // Payments always settle against the verified caller's account.
     const user_id = user.id;
     const type = metadata.type;
@@ -156,7 +163,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Paystack verify error:', error);
     return new Response(
-      JSON.stringify({ status: false, message: error.message }),
+      JSON.stringify({ status: false, message: error instanceof Error ? error.message : 'Unexpected error' }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
     );
   }

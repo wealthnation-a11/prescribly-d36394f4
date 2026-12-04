@@ -110,7 +110,7 @@ serve(async (req) => {
     const userId = caller.id;
     const { symptoms, age, gender, additionalContext } = validation.data;
 
-    console.log('Processing diagnosis for symptoms:', symptoms);
+    console.log('Processing diagnosis request');
 
     // 1. Parse symptoms using existing function
     const { data: parsedSymptoms, error: parseError } = await supabase.functions.invoke('parse-symptoms', {
@@ -149,7 +149,7 @@ serve(async (req) => {
     // Create hybrid matches with enhanced confidence scoring
     const hybridMatches: ConditionMatch[] = allConditions.map(condition => {
       // Find Bayesian score for this condition
-      const bayesianMatch = bayesianConditions.find(b => b.condition_id === condition.id);
+      const bayesianMatch = bayesianConditions.find((b: any) => b.condition_id === condition.id);
       const bayesianScore = bayesianMatch?.probability || 0;
       
       // Calculate direct text matching score
@@ -342,7 +342,7 @@ TASK: Validate the diagnosis and provide comprehensive medical guidance. Return 
       diagnosis: aiResult
     };
 
-    console.log('Diagnosis completed successfully:', result);
+    console.log('Diagnosis completed successfully');
 
     return new Response(
       JSON.stringify(result),

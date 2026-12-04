@@ -58,23 +58,37 @@ serve(async (req) => {
 
     const { type, title, message, data, diagnosis_session_id } = validation.data;
 
-    // Who may be notified:
-    // - the platform service may notify anyone (internal flows);
-    // - a signed-in user may notify only themselves, unless they are an approved doctor or an admin.
+    // Platform services may notify anyone. Other callers may notify themselves;
+    // doctors need an established care relationship to notify another patient.
     let targetUserId = userId;
     if (isService) {
       targetUserId = validation.data.user_id ?? null;
     } else if (validation.data.user_id && validation.data.user_id !== userId) {
-      const { data: profile } = await supabase.from('profiles').select('role').eq('user_id', userId).maybeSingle();
-      const isDoctor = profile?.role === 'doctor' ? await supabase.rpc('is_approved_doctor', { _user_id: userId }) : false;
-      const isAdmin = profile?.role === 'admin' ? await supabase.rpc('has_role', { _user_id: userId, _role: 'admin' }) : false;
-      if (!isDoctor && !isAdmin) {
+      const [{ data: isApprovedDoctor }, { data: isAdmin }] = await Promise.all([
+        supabase.rpc('is_approved_doctor', { _user_id: userId }),
+        supabase.rpc('has_role', { _user_id: userId, _role: 'admin' }),
+      ]);
+
+      if (isAdmin) {
+        targetUserId = validation.data.user_id;
+      } else if (isApprovedDoctor) {
+        const { data: sharesCare, error: careError } = await supabase.rpc('shares_care_relationship', {
+          _a: userId,
+          _b: validation.data.user_id,
+        });
+        if (careError || !sharesCare) {
+          return new Response(
+            JSON.stringify({ error: 'Forbidden: recipient is not in your care' }),
+            { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        targetUserId = validation.data.user_id;
+      } else {
         return new Response(
           JSON.stringify({ error: 'Forbidden: cannot create notifications for another user' }),
           { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
-      targetUserId = validation.data.user_id;
     }
 
     if (!targetUserId) {

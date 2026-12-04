@@ -119,6 +119,23 @@ serve(async (req) => {
       );
     }
 
+    if (session.doctor_id && session.doctor_id !== user.id) {
+      return new Response(
+        JSON.stringify({ error: 'Diagnosis session is assigned to another doctor' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const { data: sharesCare, error: careError } = await supabase.rpc('shares_care_relationship', {
+      _a: user.id,
+      _b: session.patient_id,
+    });
+    if (careError || !sharesCare) {
+      return new Response(
+        JSON.stringify({ error: 'Diagnosis session is not in your care' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (session.doctor_review_status !== 'pending' && session.doctor_review_status !== 'completed') {
       return new Response(
         JSON.stringify({ error: 'Diagnosis session is not available for doctor review' }),
