@@ -64,6 +64,13 @@
       "when": 1796342894101,
       "tag": "0008_secure_selected_patient_and_clinical_access",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796538437610,
+      "tag": "0009_consultation_room_realtime_and_private_uploads",
+      "breakpoints": true
     }
   ]
 }
