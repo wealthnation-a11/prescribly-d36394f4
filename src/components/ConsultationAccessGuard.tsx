@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useConsultationPayment } from '@/hooks/useConsultationPayment';
 import { useUserRole } from '@/hooks/useUserRole';
+import { useDoctorApproval } from '@/hooks/useDoctorApproval';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { CreditCard, Lock, Crown, MessageCircle, Phone } from 'lucide-react';
@@ -24,6 +25,7 @@ export const ConsultationAccessGuard = ({
   const { user, userProfile } = useAuth();
   const { hasPaymentForAppointment } = useConsultationPayment();
   const { isAdmin } = useUserRole();
+  const { isApproved: isApprovedDoctor, isLoading: approvalLoading } = useDoctorApproval();
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [hasPaid, setHasPaid] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -55,9 +57,18 @@ export const ConsultationAccessGuard = ({
     return <>{children}</>;
   }
 
-  // Doctors don't need to pay for consultation access
+  // Only an approved doctor gets consultation access without paying.
   if (userProfile?.role === 'doctor') {
-    return <>{children}</>;
+    if (approvalLoading) {
+      return (
+        <div className="flex items-center justify-center p-4">
+          <div className="animate-spin rounded-full h-6 w-6 border-2 border-primary border-t-transparent"></div>
+        </div>
+      );
+    }
+    if (isApprovedDoctor) {
+      return <>{children}</>;
+    }
   }
 
   // Legacy users get free consultation access

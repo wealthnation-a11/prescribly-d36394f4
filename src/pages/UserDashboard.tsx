@@ -7,7 +7,7 @@ import { SubscriptionRenewalCelebration } from "@/components/SubscriptionRenewal
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { 
@@ -55,8 +55,7 @@ export const UserDashboard = () => {
   const { user, userProfile } = useAuth();
   const { role } = useUserRole();
   const { stats, loading: statsLoading, error } = useUserDashboardStats();
-  const { subscription, hasActiveSubscription, getDaysUntilExpiry, loading: subscriptionLoading, isLegacyUser, refreshSubscription } = useSubscription();
-  const [searchParams] = useSearchParams();
+  const { subscription, hasActiveSubscription, getDaysUntilExpiry, loading: subscriptionLoading, isLegacyUser } = useSubscription();
   const [runTour, setRunTour] = useState(false);
   const [showRenewalCelebration, setShowRenewalCelebration] = useState(false);
   useEndOfDaySummary();
@@ -171,46 +170,6 @@ export const UserDashboard = () => {
       fetchRecentAppointments();
     }
   }, [user?.id]);
-
-  // Handle payment success callback
-  useEffect(() => {
-    const handlePaymentCallback = async () => {
-      const paymentSuccess = searchParams.get('payment');
-      const reference = searchParams.get('trxref');
-      
-      if (paymentSuccess === 'success' && reference) {
-        try {
-          // Verify payment
-          const { data: verifyData, error: verifyError } = await supabase.functions.invoke('paystack-verify', {
-            body: { reference }
-          });
-
-          if (verifyError || !verifyData.status) {
-            throw new Error(verifyData?.message || 'Payment verification failed');
-          }
-
-          // Refresh subscription data first
-          await refreshSubscription();
-          
-          // Show renewal celebration
-          setShowRenewalCelebration(true);
-          
-          // Clear URL parameters
-          window.history.replaceState({}, document.title, window.location.pathname);
-          
-        } catch (error) {
-          console.error('Payment verification failed:', error);
-          toast({
-            title: "Payment Verification Failed",
-            description: "Please contact support if your payment was deducted.",
-            variant: "destructive"
-          });
-        }
-      }
-    };
-
-    handlePaymentCallback();
-  }, [searchParams, refreshSubscription]);
 
   // Show subscription status for non-legacy users
   const getSubscriptionStatus = () => {

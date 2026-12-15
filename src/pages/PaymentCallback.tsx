@@ -28,10 +28,6 @@ export const PaymentCallback = () => {
       const transactionId = searchParams.get('transaction_id');
       const txRef = searchParams.get('tx_ref');
       
-      // Also support Paystack legacy params
-      const paystackRef = searchParams.get('trxref');
-      const paystackPayment = searchParams.get('payment');
-      
       if (flwStatus === 'cancelled') {
         setStatus('failed');
         setMessage('Payment was cancelled');
@@ -43,27 +39,6 @@ export const PaymentCallback = () => {
         try {
           const { data: verifyData, error: verifyError } = await supabase.functions.invoke('flutterwave-verify', {
             body: { transaction_id: transactionId, tx_ref: txRef }
-          });
-
-          if (verifyError || !verifyData?.status) {
-            throw new Error(verifyData?.message || 'Payment verification failed');
-          }
-
-          handleSuccess(verifyData.data);
-        } catch (error) {
-          console.error('Payment verification failed:', error);
-          setStatus('failed');
-          setMessage('Payment verification failed. Please contact support if your payment was deducted.');
-          toast.error('Payment verification failed');
-        }
-        return;
-      }
-
-      // Paystack legacy flow
-      if (paystackRef && paystackPayment === 'success') {
-        try {
-          const { data: verifyData, error: verifyError } = await supabase.functions.invoke('paystack-verify', {
-            body: { reference: paystackRef }
           });
 
           if (verifyError || !verifyData?.status) {

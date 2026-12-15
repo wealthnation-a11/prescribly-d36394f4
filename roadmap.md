@@ -49,3 +49,11 @@
 - [x] Admin sidebar footer has a Log Out button that ends the session and returns to the sign-in page; verified signed-out admin cannot reopen /admin.
 - [x] Removed the non-functioning "Continue with Google" buttons from patient sign-in and registration.
 - [x] Recorded that user email must be sent from no-reply@prescriblycare.com.
+
+## Deep scan loopholes (15 Dec)
+- [x] Removed the leftover Paystack payment services and the app code that called them.
+- [x] Flutterwave checkout now demands the exact listed price and returns only to the app's own addresses.
+- [x] Currency rate updates need an admin; drug guidance needs a signed-in account; audit actions use a fixed vocabulary.
+- [x] Database guards added and exercised: approved doctors only for prescriptions, patients cannot approve their own appointments, a consultation only completes after it really started and ended, herbal consultations start pending, meditation points capped by recorded minutes.
+- [x] Consultation access without payment now requires an approved doctor account.
+- [x] One finding left as not applicable: a wrong-code sign-up lock clears when a new code is requested.

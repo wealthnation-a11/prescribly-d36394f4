@@ -12,8 +12,8 @@ const BASE_FEE_USD = 7
 const CONSULTATION_NGN = 3500
 const YEARLY_FACTOR = 10 // yearly = 10x monthly (2 months free)
 
-// Payment return destinations are restricted to the app's own origins.
-const ALLOWED_HOST_SUFFIXES = ['prescriblycare.lovable.app', 'lovable.app']
+// Payment return destinations are restricted to the app's own exact origins.
+const ALLOWED_HOSTS = ['prescriblycare.lovable.app', 'prescriblycare.com', 'www.prescriblycare.com']
 const ALLOWED_LOCAL_ORIGINS = [
   'http://localhost:8080', 'https://localhost:8080',
   'http://localhost:5173', 'https://localhost:5173',
@@ -27,7 +27,7 @@ function allowedOrigin(raw: string | null): string {
   try {
     const host = new URL(o).host
     if (ALLOWED_LOCAL_ORIGINS.includes(o.replace(/\/$/, ''))) return o
-    if (ALLOWED_HOST_SUFFIXES.some(s => host === s || host.endsWith('.' + s))) return o
+    if (ALLOWED_HOSTS.includes(host)) return o
   } catch { /* fall through */ }
   return DEFAULT_ORIGIN
 }
@@ -134,8 +134,8 @@ serve(async (req) => {
       .maybeSingle()
     const rate = rateRow?.rate && rateRow.rate > 0 ? rateRow.rate : 1
     const expected = expectedAmount(type, plan, currency, rate)
-    const tolerance = Math.max(expected * 0.02, 1)
-    if (Math.abs(amount - expected) > tolerance) {
+    // The price is fixed by the server: no tolerance, so a caller cannot pay less.
+    if (amount !== expected) {
       return new Response(JSON.stringify({
         error: 'Invalid amount for this payment type',
       }), {

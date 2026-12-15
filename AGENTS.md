@@ -31,3 +31,5 @@
 - Doctor ratings are recalculated by a trigger on `doctor_reviews`; `guard_*` triggers also fix consultation participants and fee after payment, order totals, and delivery fee and step order. Why: the people who benefit must not edit these values.
 - Edge functions import `@supabase/supabase-js` from esm.sh at a pinned full version. Why: the floating `@2` tag resolved to a release that fails to bundle.
 - Signed links to KYC documents and patient record files last five minutes. Why: access should end soon after an admin role is removed.
+- Checkout charges the server's exact price and returns only to an exact host allowlist, with no tolerance and no wildcard subdomains. Why: a caller must not set their own price or land on another site.
+- A consultation completes only when a server-recorded start precedes its end, and prescriptions require an approved doctor. Why: earnings and treatment must follow a real encounter.

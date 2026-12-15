@@ -22,10 +22,13 @@ async function getCaller(req: Request): Promise<{ userId: string | null; isServi
   return { userId: data?.user?.id ?? null, isService: false };
 }
 
+// Audit actions come from a fixed vocabulary; callers cannot invent new ones.
+const ACTION_PATTERN = /^(call_ended|call_started|diagnosis_saved|ai_diagnosis_generated|ai_diagnosis_with_validation|(doctor|diagnosis)_[a-z0-9_]{1,40})$/;
+
 const requestSchema = z.object({
   diagnosis_id: z.string().uuid(),
   actor_id: z.string().uuid().optional(),
-  action: z.string().min(1).max(200),
+  action: z.string().regex(ACTION_PATTERN, 'Unsupported audit action'),
   details: z.record(z.unknown()).optional(),
 });
 
