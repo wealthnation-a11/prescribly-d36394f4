@@ -80,7 +80,10 @@ export default function PartnerAccess() {
       return;
     }
     setEmail("");
-    toast({ title: "Access granted", description: `${clean} can now help track your cycle.` });
+    toast({
+      title: "Invitation saved",
+      description: `${clean} gets access once they have a PrescriblyCare account with a confirmed email.`,
+    });
     load();
   };
 
@@ -167,7 +170,7 @@ export default function PartnerAccess() {
                   <div className="min-w-0">
                     <p className="font-medium truncate">{row.partner_email}</p>
                     <Badge variant="secondary" className="mt-1 text-[11px]">
-                      {row.partner_user_id ? "Linked" : "Awaiting sign-up"}
+                      {row.partner_user_id ? "Linked" : "Awaiting confirmed account"}
                     </Badge>
                   </div>
                   <Button

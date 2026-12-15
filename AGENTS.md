@@ -32,11 +32,11 @@
 - Edge functions import `@supabase/supabase-js` from esm.sh at a pinned full version. Why: the floating `@2` tag resolved to a release that fails to bundle.
 - Signed links to KYC documents and patient record files last five minutes. Why: access should end soon after an admin role is removed.
 - Checkout charges the server's exact price and returns only to an exact host allowlist, with no tolerance and no wildcard subdomains. Why: a caller must not set their own price or land on another site.
-- A consultation completes only when a server-recorded start precedes its end, and prescriptions require an approved doctor. Why: earnings and treatment must follow a real encounter.
+- A consultation completes only after a server-recorded start and, for the doctor, once `patient_joined_at` is set; chat and call signals need a paid, open session; prescriptions need an approved doctor. Why: earnings follow a real encounter.
 - Patient dashboard access is resolved by PatientRoute/ProtectedRoute; do not add a second asynchronous role gate inside UserDashboard. Why: repeated lookups flash false access denial and remount the dashboard during sign-in.
 - Doctor selection on patient sign-in links directly to the dedicated doctor login page; keep doctor authentication there. Why: avoids duplicate forms and a second portal-selection step.
-- A failed dashboard figures lookup is retried through `src/lib/retry.ts` and then shown inside its own cards; it never replaces the whole dashboard. Why: a brief connection drop must not lock a patient out of every other feature.
-- Appointments start `pending` and unpaid, consultation start and end times are stamped by `guard_consultation_status`, and medication approvals need an approved doctor; send no client timestamp or status expecting it to be kept. Why: bookings, earnings and approvals must not be self-awarded.
+- A failed dashboard figures lookup is retried via `src/lib/retry.ts`, then shown inside its own cards, never replacing the dashboard. Why: a brief connection drop must not lock a patient out of every other feature.
+- Appointments start `pending` and unpaid, `guard_consultation_status` stamps consultation times, medication approvals need an approved doctor, and couriers finish a delivery only via `confirm_delivery` with the customer's code. Why: these must not be self-awarded.
 - Symptom and diagnosis edge functions verify a signed-in caller before any privileged read; internal calls pass the service credential. Why: the medical catalogue is not public.
 - Phone alerts are `scheduled_push` rows sent only by the scheduler-called `push-dispatch`; queue them via `src/lib/pushAlerts.ts`, and notifications, broadcasts and appointments via `queue_push_for_*` triggers. Why: alerts arrive with the app closed, only to their owner.
 - Steps are counted by `src/lib/stepDetector.ts`; `MeditationPlayer` saves real minutes sat. Why: in-hand walking counts, unsat minutes do not.

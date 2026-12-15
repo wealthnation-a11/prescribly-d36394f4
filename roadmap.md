@@ -80,3 +80,8 @@
 - [x] Meditation sessions open a player with calming sound, countdown, pause, stop, volume and sound choice; minutes are saved only for time really sat.
 - [x] Phone alerts: device registration prompt, backend queue checked every minute, water, medication, bedtime, daily summary, appointments (30 min before), admin broadcasts and in-app notifications. The queue and timer were exercised; delivery to a real phone is not yet confirmed.
 
+## Security pass: paid chat, real encounters, delivery codes (15 Dec)
+- [x] Chat and call signals need a paid open consultation; doctor can close only after the patient joined; delivery companies need the customer's code; partner invites link only to code-confirmed emails; admins cannot review their own payout. All exercised against the database as real accounts and undone.
+- [ ] Not viewed signed in: the code box on the delivery dashboard and the code card on the customer's order page.
+- Open question for owner: accounts created before the emailed code step cannot be linked as partners until they confirm their email (no confirm step exists for them yet); with a single admin, that admin's own payout cannot be approved.
+

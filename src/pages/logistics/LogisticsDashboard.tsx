@@ -47,6 +47,8 @@ export default function LogisticsDashboard() {
   const { handleLogout } = useLogout();
   const [jobs, setJobs] = useState<DeliveryRow[]>([]);
   const [rider, setRider] = useState<Record<string, { name: string; phone: string }>>({});
+  const [codes, setCodes] = useState<Record<string, string>>({});
+  const [confirming, setConfirming] = useState<string | null>(null);
   const [profile, setProfile] = useState({ phone: "", city: "", coverage_areas: "", description: "" });
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -86,12 +88,34 @@ export default function LogisticsDashboard() {
   const advance = async (job: DeliveryRow) => {
     const i = STAGES.indexOf(job.status as (typeof STAGES)[number]);
     const next = STAGES[Math.min(STAGES.length - 1, i < 0 ? 0 : i + 1)];
-    const patch: Record<string, any> = { status: next };
-    if (next === "delivered") patch.delivered_at = new Date().toISOString();
-    const { error } = await supabase.from("delivery_orders").update(patch).eq("id", job.id);
+    // The last step is confirmed with the customer's code, see confirmDelivery.
+    if (next === "delivered") return;
+    const { error } = await supabase.from("delivery_orders").update({ status: next }).eq("id", job.id);
     if (error) return toast.error(error.message);
     toast.success(`Delivery marked ${next.replace("_", " ")}`);
     if (company) loadJobs(company.id);
+  };
+
+  const confirmDelivery = async (job: DeliveryRow) => {
+    const code = (codes[job.id] ?? "").trim();
+    if (!/^\d{6}$/.test(code)) return toast.error("Enter the 6-digit code the customer gives you");
+    setConfirming(job.id);
+    const { data, error } = await supabase.rpc("confirm_delivery", { _delivery_id: job.id, _code: code });
+    setConfirming(null);
+    if (error) return toast.error(error.message);
+    if (data === "delivered") {
+      toast.success("Delivery confirmed");
+      setCodes((p) => ({ ...p, [job.id]: "" }));
+      if (company) loadJobs(company.id);
+      return;
+    }
+    toast.error(
+      data === "wrong_code"
+        ? "That code does not match. Ask the customer to read it again."
+        : data === "locked"
+          ? "Too many wrong codes. Ask the pharmacy to confirm this delivery."
+          : "This delivery cannot be confirmed right now.",
+    );
   };
 
   const saveRider = async (job: DeliveryRow) => {
@@ -250,14 +274,39 @@ export default function LogisticsDashboard() {
               <Button variant="outline" size="sm" onClick={() => saveRider(job)}>
                 Save rider
               </Button>
-              <Button size="sm" onClick={() => advance(job)}>
-                Mark{" "}
-                {(STAGES[STAGES.indexOf(job.status as (typeof STAGES)[number]) + 1] ?? "delivered").replace(
-                  "_",
-                  " ",
-                )}
-              </Button>
+              {job.status !== "in_transit" && (
+                <Button size="sm" onClick={() => advance(job)}>
+                  Mark{" "}
+                  {(STAGES[STAGES.indexOf(job.status as (typeof STAGES)[number]) + 1] ?? "delivered").replace(
+                    "_",
+                    " ",
+                  )}
+                </Button>
+              )}
             </div>
+            {job.status === "in_transit" && (
+              <div className="space-y-2 rounded-lg border p-3">
+                <Label htmlFor={`code-${job.id}`} className="text-xs">
+                  Customer's delivery code
+                </Label>
+                <div className="grid grid-cols-[1fr_auto] gap-2">
+                  <Input
+                    id={`code-${job.id}`}
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="6-digit code"
+                    value={codes[job.id] ?? ""}
+                    onChange={(e) => setCodes((p) => ({ ...p, [job.id]: e.target.value.replace(/\D/g, "") }))}
+                  />
+                  <Button size="sm" disabled={confirming === job.id} onClick={() => confirmDelivery(job)}>
+                    {confirming === job.id ? "Checking…" : "Confirm delivery"}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  The customer sees this code on their order page. Ask for it when you hand over the package.
+                </p>
+              </div>
+            )}
           </>
         )}
         {job.rider_name && job.status === "delivered" && (

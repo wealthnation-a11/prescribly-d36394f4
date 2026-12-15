@@ -775,6 +775,7 @@ export type Database = {
           mode: string
           other_symptoms: string[] | null
           patient_id: string
+          patient_joined_at: string | null
           payment_method: string | null
           payment_reference: string | null
           scheduled_at: string | null
@@ -799,6 +800,7 @@ export type Database = {
           mode?: string
           other_symptoms?: string[] | null
           patient_id: string
+          patient_joined_at?: string | null
           payment_method?: string | null
           payment_reference?: string | null
           scheduled_at?: string | null
@@ -822,6 +824,7 @@ export type Database = {
           mode?: string
           other_symptoms?: string[] | null
           patient_id?: string
+          patient_joined_at?: string | null
           payment_method?: string | null
           payment_reference?: string | null
           scheduled_at?: string | null
@@ -992,6 +995,42 @@ export type Database = {
             columns: ["tip_id"]
             isOneToOne: false
             referencedRelation: "health_tips"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      delivery_codes: {
+        Row: {
+          attempts: number
+          code: string
+          created_at: string
+          delivery_id: string
+          order_id: string
+          patient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code: string
+          created_at?: string
+          delivery_id: string
+          order_id: string
+          patient_id: string
+        }
+        Update: {
+          attempts?: number
+          code?: string
+          created_at?: string
+          delivery_id?: string
+          order_id?: string
+          patient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "delivery_codes_delivery_id_fkey"
+            columns: ["delivery_id"]
+            isOneToOne: true
+            referencedRelation: "delivery_orders"
             referencedColumns: ["id"]
           },
         ]
@@ -4563,6 +4602,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      confirm_delivery: {
+        Args: { _code: string; _delivery_id: string }
+        Returns: string
       }
       confirm_registration_code: { Args: { _code: string }; Returns: boolean }
       ensure_daily_challenges: {

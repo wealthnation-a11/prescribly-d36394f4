@@ -121,6 +121,16 @@ export default function LiveConsultation() {
         row = (updated as SessionRow) ?? { ...row, started_at: startedAt, ends_at: endsAt };
       }
 
+      // Record that the patient really entered the room; the server stamps the time
+      // and a doctor cannot close the consultation without it.
+      if (row.status !== "completed" && me.user?.id === row.patient_id) {
+        await supabase
+          .from("consultation_sessions")
+          .update({ patient_joined_at: new Date().toISOString() })
+          .eq("id", sessionId)
+          .is("patient_joined_at", null);
+      }
+
       setSession(row);
       if (row.status === "completed") {
         endingRef.current = true;

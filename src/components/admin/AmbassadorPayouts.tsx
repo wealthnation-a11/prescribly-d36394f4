@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { naira } from "@/lib/ambassador";
+import { useAuth } from "@/contexts/AuthContext";
 
 const NEXT: Record<string, { label: string; status: string; variant?: "outline" | "destructive" }[]> = {
   pending: [{ label: "Approve", status: "approved" }, { label: "Reject", status: "rejected", variant: "destructive" }],
@@ -15,6 +16,7 @@ const NEXT: Record<string, { label: string; status: string; variant?: "outline" 
 /** Admin review of ambassador withdrawal requests. */
 export default function AmbassadorPayouts() {
   const qc = useQueryClient();
+  const { user } = useAuth();
   const [filter, setFilter] = useState("pending");
 
   const { data: rows = [], isLoading } = useQuery({
@@ -85,7 +87,12 @@ export default function AmbassadorPayouts() {
               <div><dt className="text-xs text-muted-foreground">Account name</dt><dd>{r.account_name}</dd></div>
             </dl>
             <p className="mt-2 text-xs text-muted-foreground">Requested {new Date(r.created_at).toLocaleString()}</p>
-            {NEXT[r.status] && (
+            {NEXT[r.status] && r.user_id === user?.id && (
+              <p className="mt-3 text-xs text-muted-foreground">
+                This is your own request. Another admin has to review it.
+              </p>
+            )}
+            {NEXT[r.status] && r.user_id !== user?.id && (
               <div className="mt-3 flex flex-wrap gap-2">
                 {NEXT[r.status].map((a) => (
                   <Button key={a.status} size="sm" variant={a.variant ?? "default"} disabled={update.isPending} onClick={() => update.mutate({ id: r.id, status: a.status })}>

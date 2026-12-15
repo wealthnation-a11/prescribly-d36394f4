@@ -20,6 +20,29 @@ export default function PharmacyOrder() {
   const [order, setOrder] = useState<any>(null);
   const [pharmacy, setPharmacy] = useState<any>(null);
   const [tab, setTab] = useState<"tracking" | "chat">("tracking");
+  const [deliveryCode, setDeliveryCode] = useState<string | null>(null);
+
+  // The code the rider must enter to complete the delivery; only the customer can read it.
+  useEffect(() => {
+    if (!orderId || !order?.status || order.status === "delivered") {
+      setDeliveryCode(null);
+      return;
+    }
+    let cancelled = false;
+    supabase
+      .from("delivery_codes")
+      .select("code")
+      .eq("order_id", orderId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setDeliveryCode(data?.code ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [orderId, order?.status]);
 
   useEffect(() => {
     if (!orderId) return;
@@ -142,6 +165,18 @@ export default function PharmacyOrder() {
                 </a>
               )}
             </div>
+
+            {deliveryCode && !delivered && (
+              <div className="rounded-2xl bg-white border p-4 shadow-sm" style={{ borderColor: CT.border }}>
+                <p className="text-xs" style={{ color: CT.muted }}>Delivery code</p>
+                <p className="mt-1 font-mono text-2xl font-bold tracking-[0.3em]" style={{ color: CT.navy }}>
+                  {deliveryCode}
+                </p>
+                <p className="mt-1 text-xs" style={{ color: CT.muted }}>
+                  Give this code to the rider only when your medicines are in your hands.
+                </p>
+              </div>
+            )}
 
             {/* Route */}
             <div className="rounded-2xl bg-white border p-4 shadow-sm" style={{ borderColor: CT.border }}>
