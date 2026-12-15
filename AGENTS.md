@@ -36,3 +36,5 @@
 - Patient dashboard access is resolved by PatientRoute/ProtectedRoute; do not add a second asynchronous role gate inside UserDashboard. Why: repeated lookups flash false access denial and remount the dashboard during sign-in.
 - Doctor selection on patient sign-in links directly to the dedicated doctor login page; keep doctor authentication there. Why: avoids duplicate forms and a second portal-selection step.
 - A failed dashboard figures lookup is retried through `src/lib/retry.ts` and then shown inside its own cards; it never replaces the whole dashboard. Why: a brief connection drop must not lock a patient out of every other feature.
+- Appointments start `pending` and unpaid, consultation start and end times are stamped by `guard_consultation_status`, and medication approvals need an approved doctor; send no client timestamp or status expecting it to be kept. Why: bookings, earnings and approvals must not be self-awarded.
+- Symptom and diagnosis edge functions verify a signed-in caller before any privileged read; internal calls pass the service credential. Why: the medical catalogue is not public.

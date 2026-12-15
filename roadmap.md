@@ -69,3 +69,8 @@
 
 ## Dashboard "Error Loading Dashboard" screen
 - [x] Figures are retried quietly; if they still fail only the two summary cards say so and the rest of the dashboard stays usable. Checked in the running app with a working, a briefly failing and a fully failing connection.
+
+## Security follow-ups (awaiting owner decision)
+- Other symptom/medicine lookups still answer signed-out callers: `diagnose-symptoms`, `drug-recommendations`, `prescribe`.
+- `charge-recurring` still charges saved cards through Paystack.
+- Wellness streak rewards (incl. the ₦15,000 appointment credit) are written by the browser.

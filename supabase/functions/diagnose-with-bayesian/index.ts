@@ -30,6 +30,21 @@ serve(async (req) => {
   }
 
   try {
+    // Diagnosis mappings are for signed-in accounts only.
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const caller = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      { global: { headers: { Authorization: authHeader } } }
+    );
+    const { data: { user } } = authHeader ? await caller.auth.getUser() : { data: { user: null } };
+    if (!user) {
+      return new Response(
+        JSON.stringify({ error: 'Authentication required', results: [] }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''

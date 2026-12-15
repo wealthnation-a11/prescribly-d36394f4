@@ -233,10 +233,12 @@ export default function LiveConsultation() {
     setEnded(true);
     call.hangup();
     if (sessionId) {
-      await supabase
+      // The end time is recorded by the server; the value sent here only signals the close.
+      const { error } = await supabase
         .from("consultation_sessions")
         .update({ status: "completed", ended_at: new Date().toISOString() })
         .eq("id", sessionId);
+      if (error) toast.error(error.message || "This consultation could not be closed yet");
     }
   };
 

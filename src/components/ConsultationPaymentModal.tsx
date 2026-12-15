@@ -35,7 +35,7 @@ export const ConsultationPaymentModal = ({
           action: 'consultation_payment'
         }));
         
-        // Redirect to Paystack
+        // Redirect to the payment page
         window.location.href = paymentUrl;
       }
     } catch (error) {

@@ -42,37 +42,10 @@ export default function CheckoutPage() {
     try {
       const totalAmount = getTotalAmount();
 
-      // Initialize Paystack payment
-      const { data: initData, error: initError } = await supabase.functions.invoke('paystack-initialize', {
-        body: {
-          email: user.email,
-          amount: totalAmount,
-          type: 'order',
-          metadata: {
-            shipping_info: shippingInfo,
-            cart_items: cartItems.map(item => ({
-              remedy_id: item.remedy_id,
-              quantity: item.quantity,
-              price: item.remedy.price,
-              practitioner_id: item.remedy.practitioner_id
-            }))
-          }
-        }
-      });
-
-      if (initError || !initData.status) {
-        throw new Error(initData?.message || 'Payment initialization failed');
-      }
-
-      // Store order info in localStorage for completion after payment
-      localStorage.setItem('pending_order', JSON.stringify({
-        shipping_info: shippingInfo,
-        cart_items: cartItems,
-        payment_reference: initData.reference
-      }));
-
-      // Redirect to Paystack
-      window.location.href = initData.authorization_url;
+      // Online checkout for this shop has been retired with the old payment service.
+      void totalAmount;
+      toast.error('Online checkout is not available');
+      setProcessing(false);
       
     } catch (error) {
       console.error('Order error:', error);

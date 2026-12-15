@@ -134,6 +134,13 @@
       "when": 1797339991611,
       "tag": "0018_guard_herbal_consultation_start_and_meditation_points",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797342353084,
+      "tag": "0019_server_stamped_consultations_pending_appointments_doctor_only_approvals",
+      "breakpoints": true
     }
   ]
 }

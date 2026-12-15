@@ -25,10 +25,26 @@ serve(async (req) => {
   }
 
   try {
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
+    // The symptom catalogue is for signed-in accounts; our own diagnosis service may also call this.
+    const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const fromPlatform = SERVICE_KEY !== '' && authHeader === `Bearer ${SERVICE_KEY}`;
+    if (!fromPlatform) {
+      const caller = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data: { user } } = authHeader ? await caller.auth.getUser() : { data: { user: null } };
+      if (!user) {
+        return new Response(
+          JSON.stringify({ error: 'Authentication required', symptoms: [] }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
+    const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', SERVICE_KEY);
 
     const body = await req.json();
     const validation = requestSchema.safeParse(body);
