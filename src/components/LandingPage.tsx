@@ -907,6 +907,34 @@ export const LandingPage = () => {
         </div>
       </section>
 
+      {/* Ambassador Program teaser */}
+      <section id="ambassador" className="py-12 sm:py-16">
+        <div className="container mx-auto px-4 sm:px-6">
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-blue-800 p-6 sm:p-10 text-primary-foreground shadow-xl">
+            <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-white/10" aria-hidden="true" />
+            <div className="relative grid gap-6 md:grid-cols-[1.4fr_1fr] md:items-center">
+              <div>
+                <Badge className="bg-white/15 text-primary-foreground hover:bg-white/15">Ambassador Program</Badge>
+                <h2 className="mt-3 text-2xl sm:text-3xl font-bold">Earn ₦500 every time someone you invite sees a doctor</h2>
+                <p className="mt-2 text-primary-foreground/85 text-sm sm:text-base">
+                  Share your personal link. When a patient you referred completes a consultation, ₦500 is added to your balance — paid straight to your Nigerian bank account.
+                </p>
+                <Button variant="secondary" size="lg" className="mt-5" onClick={() => navigate(user ? "/ambassador" : "/login")}>
+                  {user ? "Open Ambassador Dashboard" : "Sign In to Join"}
+                </Button>
+              </div>
+              <ul className="space-y-3 text-sm">
+                {["₦500 per confirmed consultation", "Withdraw after 5 referred patients", "Direct transfer to any Nigerian bank"].map((t) => (
+                  <li key={t} className="flex items-center gap-3 rounded-xl bg-white/10 px-4 py-3">
+                    <Check className="h-4 w-4 shrink-0" /> {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* CTA Section */}
       <section id="demo" className="py-12 sm:py-16 lg:py-20">
         <div className="container mx-auto px-4 sm:px-6 text-center">

@@ -33,6 +33,7 @@ import { AppointmentCard } from "@/components/AppointmentCard";
 import { DailyHealthTip } from "@/components/DailyHealthTip";
 import { useUserDashboardStats } from '@/hooks/useUserDashboardStats';
 import { FeatureAccessGuard } from "@/components/FeatureAccessGuard";
+import { AmbassadorJoinBanner } from "@/components/ambassador/AmbassadorJoinBanner";
 import { WelcomeMessage } from "@/components/WelcomeMessage";
 import { DashboardTour, getUserDashboardSteps } from "@/components/DashboardTour";
 import { NativeAd } from "@/components/ads/NativeAd";
@@ -423,6 +424,8 @@ export const UserDashboard = () => {
                   onStartTour={() => setRunTour(true)}
                   showTourButton={!userProfile?.dashboard_tour_completed}
                 />
+
+                <AmbassadorJoinBanner />
 
                 {/* Subscription Status */}
                 {getSubscriptionStatus() && (

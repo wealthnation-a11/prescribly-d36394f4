@@ -26,6 +26,10 @@ import {
   LogOut,
   ShieldAlert,
   ArrowLeft,
+  ShoppingBag,
+  Users,
+  Wallet,
+  ClipboardList,
 } from "lucide-react";
 
 const naira = (n: number) => `₦${Number(n || 0).toLocaleString("en-NG")}`;
@@ -264,21 +268,20 @@ export default function PharmacyDashboard() {
 
   return (
     <div className="min-h-screen bg-muted/20">
-      <header className="bg-background border-b sticky top-0 z-10">
+      <header className="sticky top-0 z-10 bg-emerald-800 text-white">
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Logo size="md" withLink />
-          <div className="h-10 w-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-            <Pill className="h-5 w-5 text-primary" />
-          </div>
+          <Logo size="sm" withLink onDark />
           <div className="min-w-0 flex-1">
             <p className="font-semibold truncate">{pharmacy?.name}</p>
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="text-xs text-white/70 truncate">
               {pharmacy?.city} · {pendingOrders.length} open order{pendingOrders.length === 1 ? "" : "s"}
             </p>
           </div>
           <Button
             variant="ghost"
             size="icon"
+            aria-label="Sign out"
+            className="text-white hover:bg-white/10 hover:text-white"
             onClick={async () => {
               await supabase.auth.signOut();
               navigate("/pharmacy-portal");
@@ -303,29 +306,38 @@ export default function PharmacyDashboard() {
 
           {/* ---------------- OVERVIEW ---------------- */}
           <TabsContent value="overview" className="pt-4 space-y-4">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { label: "Open orders", value: pendingOrders.length },
-                { label: "Total orders", value: orders.length },
-                { label: "Patients served", value: patients.length },
-                { label: "Delivered revenue", value: naira(revenue) },
-              ].map((s) => (
-                <Card key={s.label}>
-                  <CardContent className="p-4">
-                    <p className="text-xs text-muted-foreground">{s.label}</p>
-                    <p className="text-xl font-bold mt-1">{s.value}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-teal-700 to-cyan-800 p-5 text-white shadow-xl">
+              <Pill className="absolute -right-5 -bottom-6 h-32 w-32 text-white/10" aria-hidden="true" />
+              <p className="text-xs uppercase tracking-[0.2em] text-emerald-100">Dispensary today</p>
+              <p className="mt-1 text-2xl font-bold">
+                {pendingOrders.length === 0 ? "All orders handled" : `${pendingOrders.length} order${pendingOrders.length === 1 ? "" : "s"} waiting for you`}
+              </p>
+              <div className="relative mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {[
+                  { label: "Open orders", value: pendingOrders.length, Icon: ClipboardList },
+                  { label: "Total orders", value: orders.length, Icon: ShoppingBag },
+                  { label: "Patients served", value: patients.length, Icon: Users },
+                  { label: "Delivered revenue", value: naira(revenue), Icon: Wallet },
+                ].map((s) => (
+                  <div key={s.label} className="rounded-2xl bg-white/10 p-3 backdrop-blur">
+                    <s.Icon className="h-4 w-4 text-emerald-100" />
+                    <p className="mt-1.5 text-lg font-bold leading-tight">{s.value}</p>
+                    <p className="text-[11px] text-white/75">{s.label}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Latest orders</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
                 {orders.slice(0, 5).map((o) => (
-                  <div key={o.id} className="flex items-center justify-between text-sm">
-                    <span className="truncate">
+                  <div key={o.id} className="flex items-center justify-between gap-3 rounded-xl border p-2.5 text-sm">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700">
+                      <Package className="h-4 w-4" />
+                    </span>
+                    <span className="truncate flex-1">
                       {`${o.patient?.first_name ?? ""} ${o.patient?.last_name ?? ""}`.trim() || "Patient"}
                     </span>
                     <Badge variant="secondary" className="capitalize">{o.status}</Badge>

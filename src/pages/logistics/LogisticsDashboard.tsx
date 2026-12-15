@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { usePageSEO } from "@/hooks/usePageSEO";
-import { Truck, Package, ShieldAlert, LogOut, MapPin, Phone } from "lucide-react";
+import { Truck, Package, ShieldAlert, LogOut, MapPin, Phone, Bike, CheckCircle2, Wallet, Navigation } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
 const naira = (n: number) => `₦${Number(n || 0).toLocaleString()}`;
@@ -177,22 +177,40 @@ export default function LogisticsDashboard() {
           </Badge>
         </div>
 
+        {/* Stage progress */}
+        <ol className="grid grid-cols-4 gap-1" aria-label="Delivery stage">
+          {STAGES.map((st, i) => {
+            const reached = i <= STAGES.indexOf(job.status as (typeof STAGES)[number]);
+            return (
+              <li key={st}>
+                <div className={`h-1.5 rounded-full ${reached ? "bg-amber-500" : "bg-muted"}`} />
+                <p className={`mt-1 text-[10px] capitalize leading-tight ${reached ? "font-medium text-foreground" : "text-muted-foreground"}`}>{st.replace("_", " ")}</p>
+              </li>
+            );
+          })}
+        </ol>
+
         <div className="space-y-1 text-sm">
-          <p className="flex items-start gap-2 text-muted-foreground">
-            <MapPin className="h-4 w-4 mt-0.5 shrink-0" />
-            <span>
-              <span className="font-medium text-foreground">Pick up: </span>
-              {job.pickup_address || job.pharmacy?.address || "—"}
-            </span>
-          </p>
-          <p className="flex items-start gap-2 text-muted-foreground">
-            <Package className="h-4 w-4 mt-0.5 shrink-0" />
-            <span>
-              <span className="font-medium text-foreground">Deliver to: </span>
-              {job.delivery_address || "—"}
-              {job.recipient_name ? ` · ${job.recipient_name}` : ""}
-            </span>
-          </p>
+          <div className="flex gap-3 rounded-xl bg-muted/40 p-3">
+            <div className="flex flex-col items-center pt-1">
+              <span className="h-3 w-3 rounded-full bg-slate-900 dark:bg-slate-100" />
+              <span className="my-1 w-0.5 flex-1 border-l-2 border-dashed border-muted-foreground/40" />
+              <MapPin className="h-4 w-4 text-amber-600" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-3">
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Pick up</p>
+                <p className="font-medium">{job.pickup_address || job.pharmacy?.address || "—"}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Deliver to</p>
+                <p className="font-medium">
+                  {job.delivery_address || "—"}
+                  {job.recipient_name ? ` · ${job.recipient_name}` : ""}
+                </p>
+              </div>
+            </div>
+          </div>
           {job.recipient_phone && (
             <p className="flex items-center gap-2 text-muted-foreground">
               <Phone className="h-4 w-4" />
@@ -251,37 +269,40 @@ export default function LogisticsDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b">
+      <header className="sticky top-0 z-10 bg-slate-950 text-white">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Logo size="md" withLink />
-          <div className="h-9 w-9 rounded-xl bg-primary/10 flex items-center justify-center">
-            <Truck className="h-5 w-5 text-primary" />
-          </div>
+          <Logo size="sm" withLink onDark />
           <div className="min-w-0">
             <h1 className="font-semibold truncate">{company?.name}</h1>
-            <p className="text-xs text-muted-foreground">Logistics dashboard</p>
+            <p className="text-xs text-white/60">Dispatch console</p>
           </div>
-          <Button variant="ghost" size="icon" className="ml-auto" onClick={handleLogout}>
+          <Button variant="ghost" size="icon" className="ml-auto text-white hover:bg-white/10 hover:text-white" onClick={handleLogout} aria-label="Sign out">
             <LogOut className="h-4 w-4" />
           </Button>
         </div>
       </header>
 
       <main className="max-w-3xl mx-auto px-4 pb-16">
-        <div className="grid grid-cols-3 gap-3 pt-4">
-          {[
-            { label: "Active", value: active.length },
-            { label: "Delivered", value: completed.length },
-            { label: "Earnings", value: naira(earnings) },
-          ].map((s) => (
-            <Card key={s.label}>
-              <CardContent className="p-4 text-center">
-                <p className="text-lg font-bold">{s.value}</p>
-                <p className="text-xs text-muted-foreground">{s.label}</p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <section className="relative mt-4 overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-amber-700 p-5 text-white shadow-xl">
+          <Truck className="absolute -right-4 -bottom-5 h-32 w-32 text-white/10" aria-hidden="true" />
+          <p className="text-xs uppercase tracking-[0.2em] text-amber-200">Today on the road</p>
+          <p className="mt-1 text-2xl font-bold">
+            {active.length === 0 ? "No active deliveries" : `${active.length} active deliver${active.length === 1 ? "y" : "ies"}`}
+          </p>
+          <div className="relative mt-4 grid grid-cols-3 gap-2">
+            {[
+              { label: "Active", value: active.length, Icon: Bike },
+              { label: "Delivered", value: completed.length, Icon: CheckCircle2 },
+              { label: "Earnings", value: naira(earnings), Icon: Wallet },
+            ].map((s) => (
+              <div key={s.label} className="rounded-2xl bg-white/10 p-3 backdrop-blur">
+                <s.Icon className="h-4 w-4 text-amber-200" />
+                <p className="mt-1.5 text-lg font-bold leading-tight">{s.value}</p>
+                <p className="text-[11px] text-white/70">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         <Tabs defaultValue="active" className="pt-4">
           <TabsList className="grid grid-cols-3 w-full">
@@ -292,9 +313,10 @@ export default function LogisticsDashboard() {
 
           <TabsContent value="active" className="pt-4 space-y-3">
             {active.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-10 text-center">
-                No delivery jobs yet. Pharmacies will assign orders to you here.
-              </p>
+              <div className="rounded-2xl border border-dashed py-10 text-center">
+                <Navigation className="mx-auto h-8 w-8 text-muted-foreground" />
+                <p className="mt-2 text-sm text-muted-foreground">No delivery jobs yet. Pharmacies will assign orders to you here.</p>
+              </div>
             ) : (
               active.map(jobCard)
             )}

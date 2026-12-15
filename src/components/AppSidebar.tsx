@@ -1,4 +1,4 @@
-import { Home, Stethoscope, FileText, Calendar, CalendarPlus, MessageCircle, User, BookOpen, Brain, HelpCircle, Trophy, Target, Flower2, ScanLine } from "lucide-react";
+import { Home, Stethoscope, FileText, Calendar, CalendarPlus, MessageCircle, User, BookOpen, Brain, HelpCircle, Trophy, Target, Flower2, ScanLine, FlaskConical, Gift } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useTranslation } from 'react-i18next';
 import { Logo } from "./Logo";
@@ -30,6 +30,7 @@ export function AppSidebar() {
     { title: t("book_appointment"), url: "/book-appointment", icon: CalendarPlus, requiresSubscription: true },
     { title: "Health Companion", url: "/ai-health-companion", icon: MessageCircle, requiresSubscription: true },
     { title: "Health Diagnostic", url: "/health-diagnostic", icon: Brain, requiresSubscription: true },
+    { title: "Laboratory", url: "/lab", icon: FlaskConical, requiresSubscription: false },
     { title: "Scan Lab Results", url: "/scan-results", icon: ScanLine, requiresSubscription: false },
     { title: "Health Challenges", url: "/health-challenges", icon: Target, requiresSubscription: true },
     { title: "Women's Health", url: "/womens-health", icon: Flower2, requiresSubscription: true },
@@ -37,6 +38,7 @@ export function AppSidebar() {
     { title: t("my_prescriptions"), url: "/my-prescriptions", icon: FileText, requiresSubscription: true },
     { title: t("chat"), url: "/chat", icon: MessageCircle, requiresSubscription: true },
     { title: "Wellness Profile", url: "/gamification-profile", icon: Trophy, requiresSubscription: true },
+    { title: "Ambassador Program", url: "/ambassador", icon: Gift, requiresSubscription: false },
     { title: t("profile"), url: "/profile", icon: User, requiresSubscription: false },
     { title: "Support", url: "/support", icon: HelpCircle, requiresSubscription: false },
   ];

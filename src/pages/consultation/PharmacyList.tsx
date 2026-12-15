@@ -6,7 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { ArrowLeft, Star, Clock, MapPin, PackageCheck, AlertCircle, PackageX } from "lucide-react";
+import { ArrowLeft, Star, Clock, MapPin, PackageCheck, AlertCircle, PackageX, Pill, ShieldCheck, Bike, MessageCircle, Store } from "lucide-react";
 import { StepTracker } from "@/components/consultation/StepTracker";
 import { CT, formatNaira } from "@/components/consultation/consultationTheme";
 
@@ -163,21 +163,37 @@ export default function PharmacyList() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-white">
-      <div className="max-w-md w-full mx-auto px-5 pt-3"><Logo compact withLink /></div>
+    <div className="min-h-screen flex flex-col bg-slate-50">
       <div className="flex-1 max-w-md w-full mx-auto pb-6">
-        <div className="px-5 pt-5">
-          <button onClick={() => navigate(-1)} className="mb-3 -ml-1 p-1">
-            <ArrowLeft className="w-5 h-5" style={{ color: CT.navy }} />
-          </button>
-          <h1 className="text-2xl font-bold" style={{ color: CT.navy }}>
-            Choose a pharmacy
-          </h1>
-          <p className="text-sm mt-1.5" style={{ color: CT.muted }}>
+        <div
+          className="relative overflow-hidden rounded-b-[2rem] px-5 pt-4 pb-6 text-white shadow-lg"
+          style={{ background: "linear-gradient(135deg,#047857,#0F766E 55%,#1D4ED8)" }}
+        >
+          <Pill className="absolute -right-5 -bottom-6 h-32 w-32 text-white/10" aria-hidden="true" />
+          <div className="flex items-center justify-between">
+            <button onClick={() => navigate(-1)} className="-ml-1 rounded-full p-1.5 hover:bg-white/10" aria-label="Back">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <Logo compact withLink />
+          </div>
+          <p className="mt-4 text-xs uppercase tracking-[0.18em] text-white/70">PrescriblyCare Pharmacy</p>
+          <h1 className="mt-1 text-2xl font-bold">Get your medicines delivered</h1>
+          <p className="text-sm mt-1 text-white/85">
             {medications.length
-              ? `Availability shown for your ${medications.length} prescribed item${medications.length > 1 ? "s" : ""}.`
-              : "Partner pharmacies near you, ready to deliver."}
+              ? `Stock and prices for your ${medications.length} prescribed item${medications.length > 1 ? "s" : ""}.`
+              : "Verified partner pharmacies, delivered to your door."}
           </p>
+          <div className="relative mt-4 flex flex-wrap gap-2 text-xs">
+            {[
+              { Icon: ShieldCheck, text: "Verified pharmacies" },
+              { Icon: Bike, text: "Rider delivery" },
+              { Icon: MessageCircle, text: "Chat with pharmacist" },
+            ].map(({ Icon, text }) => (
+              <span key={text} className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1">
+                <Icon className="h-3.5 w-3.5" /> {text}
+              </span>
+            ))}
+          </div>
         </div>
 
         <div className="px-5 mt-5 space-y-3">
@@ -215,14 +231,17 @@ export default function PharmacyList() {
               <button
                 key={p.id}
                 onClick={() => setSelectedId(p.id)}
-                className="w-full text-left rounded-2xl border p-4 transition-all active:scale-[.98]"
+                className="w-full text-left rounded-2xl border p-4 shadow-sm transition-all active:scale-[.98]"
                 style={{
                   borderColor: active ? CT.blue : CT.border,
                   backgroundColor: active ? CT.blueSoft : "#fff",
                 }}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ backgroundColor: active ? "#fff" : "#ECFDF5", color: "#047857" }}>
+                    <Store className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold" style={{ color: CT.navy }}>
                       {p.name}
                     </p>
