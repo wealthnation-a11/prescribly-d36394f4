@@ -67,11 +67,10 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
           .select(`
             id,
             created_at,
-            medications,
+            medication, dosage, frequency, duration,
             diagnosis,
             instructions,
             status,
-            issued_at,
             doctor_id
           `)
           .eq('patient_id', user.id)
@@ -124,12 +123,12 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
           created_at: prescription.created_at,
           type: 'prescription',
           payload: {
-            medications: prescription.medications || [],
+            medications: [{ name: prescription.medication, dosage: prescription.dosage, frequency: prescription.frequency, duration: prescription.duration }],
             diagnosis: prescription.diagnosis || 'Medical consultation',
             instructions: prescription.instructions || '',
             status: prescription.status || 'pending',
             doctor_id: prescription.doctor_id,
-            issued_at: prescription.issued_at
+            issued_at: prescription.created_at
           }
         })) || [];
 
@@ -294,7 +293,7 @@ export const HistoryScreen: React.FC<HistoryScreenProps> = ({
               if (item.type === 'diagnosis') {
                 return 'AI Health Assessment';
               } else if (item.type === 'prescription' || item.type === 'prescription_v2') {
-                return `Prescription - ${payload.status || 'pending'}`;
+                return `Prescription: ${payload.status || 'pending'}`;
               }
               return 'Medical Record';
             };

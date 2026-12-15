@@ -27,7 +27,7 @@ const FacilityPatientRecords = () => {
     patient_code: "", diagnosis: "", treatment_notes: "", vitals: "", follow_up_date: "",
   });
 
-  usePageSEO({ title: "Patient Records - Facility Portal", description: "View and manage patient visit records" });
+  usePageSEO({ title: "Patient Records | Facility Portal", description: "View and manage patient visit records" });
 
   const { data: records, isLoading, refetch } = useQuery({
     queryKey: ["facility-patient-records", facilityId],
@@ -187,16 +187,16 @@ const FacilityPatientRecords = () => {
                   {filtered.map((rec) => (
                     <TableRow key={rec.id}>
                       <TableCell className="text-sm">{format(new Date(rec.created_at), "PP")}</TableCell>
-                      <TableCell className="text-sm">{rec.diagnosis || <span className="text-muted-foreground">—</span>}</TableCell>
-                      <TableCell className="text-sm max-w-[200px] truncate">{rec.treatment_notes || <span className="text-muted-foreground">—</span>}</TableCell>
+                      <TableCell className="text-sm">{rec.diagnosis || <span className="text-muted-foreground">N/A</span>}</TableCell>
+                      <TableCell className="text-sm max-w-[200px] truncate">{rec.treatment_notes || <span className="text-muted-foreground">N/A</span>}</TableCell>
                       <TableCell className="text-sm">
                         {rec.vitals ? (
                           <Badge variant="outline" className="text-xs">
                             {typeof rec.vitals === "object" && (rec.vitals as any).notes ? (rec.vitals as any).notes : "Recorded"}
                           </Badge>
-                        ) : <span className="text-muted-foreground">—</span>}
+                        ) : <span className="text-muted-foreground">N/A</span>}
                       </TableCell>
-                      <TableCell className="text-sm">{rec.follow_up_date ? format(new Date(rec.follow_up_date), "PP") : <span className="text-muted-foreground">—</span>}</TableCell>
+                      <TableCell className="text-sm">{rec.follow_up_date ? format(new Date(rec.follow_up_date), "PP") : <span className="text-muted-foreground">N/A</span>}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

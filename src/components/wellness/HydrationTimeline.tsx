@@ -76,7 +76,7 @@ export default function HydrationTimeline() {
               <div key={s.id}
                 className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-3 h-3 rounded-full ${color} ring-2 ring-background shadow`}
                 style={{ left: `${left}%` }}
-                title={`${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} — ${s.status}`}
+                title={`${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}, ${s.status}`}
               >
                 <Droplets className="w-2 h-2 text-white absolute inset-0 m-auto" />
               </div>

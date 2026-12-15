@@ -71,7 +71,7 @@ export const DoctorPatients = () => {
   };
 
   const handleManagePatient = (patientId: string) => {
-    navigate(`/doctor/patient/${patientId}`);
+    navigate(`/doctor/patients/${patientId}`);
   };
 
   if (loading) {

@@ -389,7 +389,7 @@ export default function ConsultationFlow() {
         .from("consultation_sessions")
         .update({ payment_method: "free_access", status: "paid", fee: 0 })
         .eq("id", id);
-      toast.success("Free access applied — no payment needed");
+      toast.success("Free access applied, no payment needed");
       setStep("confirmation");
       return;
     }
@@ -827,7 +827,7 @@ export default function ConsultationFlow() {
                 <p className="text-sm mt-1" style={{ color: CT.muted }}>
                   {doctorList.length
                     ? `${doctorList.length} verified doctor${doctorList.length === 1 ? "" : "s"} available. Pick one, or take the next available.`
-                    : "No doctor is listed right now — we'll connect you to the next available doctor."}
+                    : "No doctor is listed right now, we'll connect you to the next available doctor."}
                 </p>
                 <div className="mt-5 space-y-3" role="radiogroup" aria-label="Doctors">
                   {[...doctorList, NEXT_AVAILABLE].map((d) => {

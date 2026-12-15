@@ -21,7 +21,7 @@ const OVERALL: Record<string, string> = {
 };
 
 export default function ScanResultDetail() {
-  usePageSEO({ title: "Your Lab Result - PrescriblyCare", description: "Your lab result explained in plain English." });
+  usePageSEO({ title: "Your Lab Result | PrescriblyCare", description: "Your lab result explained in plain English." });
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -65,7 +65,7 @@ export default function ScanResultDetail() {
       setVerifying(false);
       setParams({});
       if (error || data?.error) return toast.error(data?.error || "We couldn't confirm your payment yet. Contact support if you were charged.");
-      toast.success("Payment confirmed — your result is unlocked");
+      toast.success("Payment confirmed, your result is unlocked");
       load();
     })();
     // eslint-disable-next-line
@@ -84,12 +84,12 @@ export default function ScanResultDetail() {
   const textSummary = () => {
     if (!report) return "";
     const lines = [
-      `PrescriblyCare Lab Result — ${report.test_type}`,
+      `PrescriblyCare Lab Result, ${report.test_type}`,
       `Overall: ${OVERALL[report.overall_status] ?? report.overall_status}`,
       "",
       report.summary,
       "",
-      ...report.findings.map((f) => `• ${f.name}: ${f.value} (${f.status}) — ${f.explanation}`),
+      ...report.findings.map((f) => `• ${f.name}: ${f.value} (${f.status}), ${f.explanation}`),
       "",
       "Next steps:",
       ...report.next_steps.map((s) => `- ${s}`),
@@ -121,7 +121,7 @@ export default function ScanResultDetail() {
     line(report.summary);
     line("Results", 12, true);
     report.findings.forEach((f) => {
-      line(`${f.name}: ${f.value}  (normal: ${f.reference_range || "—"})  [${f.status.toUpperCase()}]`, 10, true);
+      line(`${f.name}: ${f.value}  (normal: ${f.reference_range || "N/A"})  [${f.status.toUpperCase()}]`, 10, true);
       line(f.explanation, 9);
     });
     if (report.next_steps?.length) { line("Next steps", 12, true); report.next_steps.forEach((s) => line(`• ${s}`)); }
@@ -144,7 +144,7 @@ export default function ScanResultDetail() {
       try { await nav.share({ title: "My lab result", text: textSummary() }); } catch { /* cancelled */ }
     } else {
       await navigator.clipboard.writeText(textSummary());
-      toast.success("Summary copied — paste it anywhere");
+      toast.success("Summary copied, paste it anywhere");
     }
   };
 

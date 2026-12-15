@@ -58,7 +58,7 @@ export default function CalmingSoundLibrary({ controls }: { controls: CalmingCon
         <CardTitle className="flex items-center gap-2"><ListMusic className="w-5 h-5 text-purple-500" /> Calming Sounds</CardTitle>
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground mb-4">Auto-generated soundscapes — pick one to meditate to.</p>
+        <p className="text-sm text-muted-foreground mb-4">Auto-generated soundscapes, pick one to meditate to.</p>
         <div className="grid sm:grid-cols-2 gap-3">
           {CALMING_TRACKS.map(t => {
             const playing = controls.selectedId === t.id && controls.isPlaying;

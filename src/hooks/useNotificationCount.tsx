@@ -41,7 +41,7 @@ export const useNotificationCount = () => {
       channelRef.current = null;
     }
 
-    const uniqueName = `notification-count-${user.id}-${Date.now()}`;
+    const uniqueName = `notification-count-${user.id}-${crypto.randomUUID()}`;
     const channel = supabase
       .channel(uniqueName)
       .on(

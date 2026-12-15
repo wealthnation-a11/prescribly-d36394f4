@@ -13,7 +13,7 @@ const FacilityVisitHistory = () => {
   const { facilityId } = useFacilityStaff();
 
   usePageSEO({
-    title: "Visit History - Facility Portal",
+    title: "Visit History | Facility Portal",
     description: "View all patient visit registrations",
   });
 
@@ -97,7 +97,7 @@ const FacilityVisitHistory = () => {
                           {format(new Date(item.created_at), "PP")}
                         </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
-                          {item.verified_at ? format(new Date(item.verified_at), "PPp") : "—"}
+                          {item.verified_at ? format(new Date(item.verified_at), "PPp") : "N/A"}
                         </TableCell>
                       </TableRow>
                     ))}

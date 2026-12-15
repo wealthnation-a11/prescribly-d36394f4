@@ -27,7 +27,7 @@ const CATEGORIES = [
   { value: "other", label: "Other" },
 ];
 
-const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "—");
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "N/A");
 
 interface Props {
   patientId: string;

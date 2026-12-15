@@ -19,7 +19,7 @@ const FacilityCodeVerification = () => {
   const [result, setResult] = useState<any>(null);
 
   usePageSEO({
-    title: "Verify Code - Facility Portal",
+    title: "Verify Code | Facility Portal",
     description: "Verify patient registration codes",
   });
 

@@ -473,7 +473,7 @@ export function RealtimeChat({ kind, parentId, myRole, disabled, headerSlot, cla
           </div>
           <div className="flex-1">
             <p className="text-xs truncate" style={{ color: CT.muted }}>
-              {pending.preview ? "Add an optional caption, then send." : `${pending.file.name} — tap send.`}
+              {pending.preview ? "Add an optional caption, then send." : `${pending.file.name}, tap send.`}
             </p>
             {uploading && (
               <div className="h-1.5 rounded-full mt-2 bg-gray-200 overflow-hidden">

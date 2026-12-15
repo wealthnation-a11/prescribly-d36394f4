@@ -18,3 +18,10 @@
 - Logs never contain symptoms, diagnoses, prescriptions or appointment details. Why: health data must not persist in logs or consoles.
 - Components that render router links or use router hooks (notifications, assistant bubble, popups) mount inside `BrowserRouter` in `src/App.tsx`. Why: a link outside the router crashes the whole screen.
 - Ambassador share links are `<origin>/<CODE>`, handled by the `/:refCode` route just above the catch-all; code format lives in `src/lib/referral.ts`. Why: single-segment paths that are not codes must still show Not Found.
+- Hide the shared ambassador invitation when its server summary is enrolled or unavailable; keep sidebar access. Why: accepted patients should not see another invitation.
+
+- Keep latest doctor encounter IDs aligned with the displayed last visit via `src/lib/doctorEncounters.ts`. Why: a prescription must not attach to an older encounter.
+- Admin appointment listings use POST body filters, stored calendar dates and service-only SQL statistics. Why: time-only fields and limited result pages cannot supply accurate dates or totals.
+- Serialize ambassador payout reservations with an enrollment-row lock before balance checks. Why: simultaneous requests must not overdraw earnings.
+
+- Give each row-change listener a UUID-suffixed topic, including notification bells. Why: simultaneous mounts must not reuse an already subscribed channel.

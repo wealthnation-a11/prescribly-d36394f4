@@ -86,7 +86,7 @@ export const LandingPage = () => {
     icon: Heart,
     title: "Women's Health & Cycle Tracking",
     description: "Cycle, fertility and pregnancy insights",
-    details: "Track your period, ovulation and symptoms with Gift, your private AI companion — and optionally share access with a trusted partner."
+    details: "Track your period, ovulation and symptoms with Gift, your private AI companion, and optionally share access with a trusted partner."
   }, {
     icon: Heart,
     title: "Wellness Challenges",
@@ -104,7 +104,7 @@ export const LandingPage = () => {
     details: "Follow delivery progress from pharmacy pickup to your door with rider and status updates."
   }];
   const testimonials = [{
-    quote: "I was able to speak to a doctor the same day I booked—helped me feel seen and cared for.",
+    quote: "I was able to speak to a doctor the same day I booked. It helped me feel seen and cared for.",
     author: "Amara",
     role: "Lagos",
     avatar: "👩🏾‍💼"
@@ -131,7 +131,7 @@ export const LandingPage = () => {
   }];
   const faqs = [{
     question: "Is PrescriblyCare really free to register?",
-    answer: "Yes — creating an account on PrescriblyCare is 100% free. There is no monthly subscription. You only pay when you book a service: ₦3,500 for a doctor consultation, or ₦47,000 for a home visit."
+    answer: "Yes, creating an account on PrescriblyCare is 100% free. There is no monthly subscription. You only pay when you book a service: ₦3,500 for a doctor consultation, or ₦47,000 for a home visit."
   }, {
     question: "How much does it cost to book a doctor?",
     answer: "An online doctor consultation (chat / video / voice) costs ₦3,500. A home visit, where the doctor comes to your address, costs ₦47,000. There are no other fees."
@@ -143,13 +143,13 @@ export const LandingPage = () => {
     answer: "Absolutely. All PrescriblyCare doctors are licensed medical professionals who are verified before they appear on the platform. Our AI helps with quick symptom analysis, but every consultation is with a real doctor."
   }, {
     question: "Which payment methods can I use?",
-    answer: "Payments are processed securely through Flutterwave. You can pay with debit/credit card, bank account, bank transfer, USSD, or mobile money — pick whichever works best for you at checkout."
+    answer: "Payments are processed securely through Flutterwave. You can pay with debit/credit card, bank account, bank transfer, USSD, or mobile money. Pick whichever works best for you at checkout."
   }, {
     question: "How is my data protected?",
     answer: "Your medical information is encrypted in transit and at rest, and stored on HIPAA-aligned infrastructure. Your records are never shared with anyone without your explicit consent."
   }, {
     question: "How do I get started as a doctor?",
-    answer: "Apply through the Doctor portal with your medical license and credentials. Our admin team verifies new doctors within 24–48 hours, after which you'll get full access to your doctor dashboard."
+    answer: "Apply through the Doctor portal with your medical license and credentials. Our admin team verifies new doctors within 24 to 48 hours, after which you'll get full access to your doctor dashboard."
   }];
   return <div className="min-h-screen bg-background">
       <Header />
@@ -166,7 +166,7 @@ export const LandingPage = () => {
                 </span>
               </h1>
               <p className="text-base sm:text-lg lg:text-xl text-muted-foreground fade-in-up stagger-1 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                PrescriblyCare connects you with licensed healthcare professionals you can trust — fast, affordable, and always accessible.
+                PrescriblyCare connects you with licensed healthcare professionals you can trust. Care is fast, affordable, and always accessible.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start fade-in-up stagger-2 max-w-md mx-auto lg:mx-0">
                 {user ? <Button variant="cta" size="lg" className="button-enhanced w-full sm:w-auto text-base px-8 py-6 min-h-[3.5rem]" onClick={() => {
@@ -367,7 +367,7 @@ export const LandingPage = () => {
                 At PrescriblyCare, we believe health care should be human first. Our platform connects you with compassionate, licensed healthcare professionals who truly care about your well-being. 
               </p>
               <p className="text-base sm:text-lg leading-relaxed mt-4 sm:mt-6">
-                We promise transparent pricing, secure data handling, and healthcare that puts your needs first—from AI symptom checks to live consultations, home visits and everyday wellness tracking. Every consultation is designed to make you feel heard, understood, and cared for—because your health deserves nothing less.
+                We promise transparent pricing, secure data handling, and healthcare that puts your needs first, from AI symptom checks to live consultations, home visits and everyday wellness tracking. Every consultation is designed to make you feel heard, understood, and cared for, because your health deserves nothing less.
               </p>
             </div>
           </div>
@@ -395,7 +395,7 @@ export const LandingPage = () => {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
-                { Icon: Microscope, title: "Guide to common tests", text: "Blood, urine, hormone, heart and more — what each test is for and how to prepare." },
+                { Icon: Microscope, title: "Guide to common tests", text: "Learn what blood, urine, hormone and heart tests are for, and how to prepare." },
                 { Icon: ClipboardCheck, title: "Track every test", text: "See each step from doctor's request to sample taken, processing and result ready." },
                 { Icon: ScanLine, title: "Result checker", text: "Upload a photo or PDF of your lab report and get a clear explanation of the values." },
                 { Icon: Stethoscope, title: "Doctor follow-up", text: "Share the result with a licensed doctor and get advice on the next step." },
@@ -456,7 +456,7 @@ export const LandingPage = () => {
                 <Card className="card-gradient border-0 medical-shadow hover-lift fade-in-up relative">
                   <CardHeader className="text-center pb-8">
                     <CardTitle className="text-2xl mb-2">Individual</CardTitle>
-                    <CardDescription>Free to register — pay only when you book</CardDescription>
+                    <CardDescription>Free to register, pay only when you book</CardDescription>
                      <div className="mt-4">
                        <span className="text-4xl font-bold text-primary">Free</span>
                        <span className="text-muted-foreground"> to register</span>
@@ -572,7 +572,7 @@ export const LandingPage = () => {
                 <Card className="card-gradient border-0 medical-shadow hover-lift fade-in-up relative">
                   <CardHeader className="text-center pb-8">
                     <CardTitle className="text-2xl mb-2">Individual</CardTitle>
-                    <CardDescription>Free to register — pay only when you book</CardDescription>
+                    <CardDescription>Free to register, pay only when you book</CardDescription>
                      <div className="mt-4">
                        <span className="text-4xl font-bold text-primary">Free</span>
                        <span className="text-muted-foreground"> to register</span>
@@ -708,8 +708,7 @@ export const LandingPage = () => {
               Partner with PrescriblyCare
             </h2>
             <p className="text-base sm:text-lg text-muted-foreground max-w-3xl mx-auto">
-               Doctors, hospitals, pharmacies and logistics companies work together on PrescriblyCare. Registration is free —
-               apply, get verified and manage your services from one place.
+               Doctors, hospitals, pharmacies and logistics companies work together on PrescriblyCare. Registration is free. Apply, get verified and manage your services from one place.
             </p>
           </div>
 
@@ -958,7 +957,7 @@ export const LandingPage = () => {
                 <Badge className="bg-white/15 text-primary-foreground hover:bg-white/15">Ambassador Program</Badge>
                 <h2 className="mt-3 text-2xl sm:text-3xl font-bold">Earn ₦500 every time someone you invite sees a doctor</h2>
                 <p className="mt-2 text-primary-foreground/85 text-sm sm:text-base">
-                  Share your personal link. When a patient you referred completes a consultation, ₦500 is added to your balance — paid straight to your Nigerian bank account.
+                  Share your personal link. When a patient you referred completes a consultation, ₦500 is added to your balance, paid straight to your Nigerian bank account.
                 </p>
                 <Button variant="secondary" size="lg" className="mt-5" onClick={() => navigate(user ? "/ambassador" : "/login")}>
                   {user ? "Open Ambassador Dashboard" : "Sign In to Join"}

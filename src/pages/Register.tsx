@@ -250,7 +250,7 @@ export const Register = () => {
                 </div>
                 <PasswordValidator password={form.password} confirmPassword={form.confirmPassword} onValidationChange={setIsPasswordValid} />
                 <Button type="submit" className="w-full" disabled={loading || !isPasswordValid} variant="medical">
-                  {loading ? "Sending code…" : "Continue — send verification code"}
+                  {loading ? "Sending code…" : "Continue and send verification code"}
                 </Button>
               </form>
 

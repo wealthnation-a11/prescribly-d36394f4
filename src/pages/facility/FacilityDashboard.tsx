@@ -16,7 +16,7 @@ const FacilityDashboard = () => {
   const { facilityId } = useFacilityStaff();
 
   usePageSEO({
-    title: "Facility Dashboard - PrescriblyCare",
+    title: "Facility Dashboard | PrescriblyCare",
     description: "Hospital staff dashboard for managing patient visits",
   });
 

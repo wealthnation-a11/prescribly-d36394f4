@@ -47,7 +47,7 @@ export default function EODSummary() {
       await supabase.functions.invoke("send-email-notification", {
         body: {
           to_email: (user as any).email,
-          subject: `Your daily wellness summary — Score ${today.total_score}`,
+          subject: `Your daily wellness summary, Score ${today.total_score}`,
           message: `Score: ${today.total_score}\nEarned: +${today.points_earned}\nLost: -${today.points_lost}\nWater: ${today.water_taken}/${today.water_taken + today.water_missed}\nMeds: ${today.meds_taken}/${today.meds_taken + today.meds_missed}\nMeditation: ${today.meditation_minutes} min\nSteps: ${today.steps}\nSleep: ${today.sleep_hours}h`,
           notification_type: "eod_summary",
         },

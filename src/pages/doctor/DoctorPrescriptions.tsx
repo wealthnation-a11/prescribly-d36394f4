@@ -60,7 +60,7 @@ export const DoctorPrescriptions = () => {
         doctor_id: user!.id,
         patient_id: patient.patient_id,
         session_id: patient.last_session_id,
-        appointment_id: patient.last_session_id ? null : patient.last_appointment_id,
+        appointment_id: patient.last_appointment_id,
         diagnosis: c.diagnosis || null,
         medication: c.medication,
         dosage: c.dosage,
@@ -183,7 +183,7 @@ export const DoctorPrescriptions = () => {
                     <Badge variant="secondary" className="capitalize">{p.status ?? "active"}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {[p.dosage, p.frequency, p.duration].filter(Boolean).join(" · ") || "—"}
+                    {[p.dosage, p.frequency, p.duration].filter(Boolean).join(" · ") || "N/A"}
                   </p>
                   {p.diagnosis && <p className="text-sm mt-1">Diagnosis: {p.diagnosis}</p>}
                   {p.instructions && <p className="text-sm text-muted-foreground mt-0.5 whitespace-pre-wrap">{p.instructions}</p>}

@@ -71,7 +71,7 @@ export function DoctorAlertsBanner() {
       <div className="flex-1 min-w-0">
         <p className="font-semibold text-sm text-foreground">Turn on phone alerts for waiting patients</p>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Your phone will pop up and vibrate when a patient enters the waiting room — even when this page is closed.
+          Your phone will pop up and vibrate when a patient enters the waiting room, even when this page is closed.
         </p>
         {blocked ? (
           <div className="mt-2 rounded-lg bg-background/70 p-2.5 text-xs text-foreground">

@@ -31,7 +31,7 @@ export default function About() {
             <h2 className="text-2xl font-semibold text-foreground">Our Story</h2>
             <p className="text-muted-foreground">
               PrescriblyCare was founded to remove barriers between people and quality healthcare. After seeing patients wait
-              days for appointments—or avoid care entirely—we set out to build a platform that offers immediate access to
+              days for appointments, or avoid care entirely, we set out to build a platform that offers immediate access to
               licensed doctors, secure records, and seamless follow‑up.
             </p>
             <p className="text-muted-foreground">
@@ -39,7 +39,7 @@ export default function About() {
               infrastructure with human‑centered design so every consultation feels personal, private, and effective.
             </p>
             <p className="text-muted-foreground">
-              Our mission is to connect patients with trusted doctors—anytime, anywhere.
+              Our mission is to connect patients with trusted doctors, anytime, anywhere.
             </p>
           </article>
           <Card className="card-gradient border-0 medical-shadow">
@@ -58,7 +58,7 @@ export default function About() {
         <section>
           <h2 className="text-2xl font-semibold text-foreground mb-2">What's New on PrescriblyCare</h2>
           <p className="text-muted-foreground mb-6 max-w-3xl">
-            PrescriblyCare is now a complete care network — doctors, hospitals and pharmacies working together in one app.
+            PrescriblyCare is now a complete care network, doctors, hospitals and pharmacies working together in one app.
           </p>
           <div className="grid md:grid-cols-3 sm:grid-cols-2 gap-6">
             <Card className="card-gradient border-0">
@@ -66,7 +66,7 @@ export default function About() {
                 <Video className="w-6 h-6 text-primary" />
                 <h3 className="font-semibold">Consult in chat, voice or video</h3>
                 <p className="text-sm text-muted-foreground">
-                  A guided symptom intake matches you with a verified doctor, then a secure 20-minute session — ₦3,500 per
+                  A guided symptom intake matches you with a verified doctor, then a secure 20-minute session, ₦3,500 per
                   consultation, or book one for later.
                 </p>
               </CardContent>
@@ -95,7 +95,7 @@ export default function About() {
                 <Heart className="w-6 h-6 text-primary" />
                 <h3 className="font-semibold">Women's Health with Gift</h3>
                 <p className="text-sm text-muted-foreground">
-                  Cycle, ovulation and pregnancy tracking with a private PIN-locked space — and optional access for a
+                  Cycle, ovulation and pregnancy tracking with a private PIN-locked space, and optional access for a
                   trusted partner.
                 </p>
               </CardContent>

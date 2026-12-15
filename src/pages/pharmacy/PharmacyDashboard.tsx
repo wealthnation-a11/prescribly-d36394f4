@@ -699,7 +699,7 @@ export default function PharmacyDashboard() {
                   <div className="space-y-1.5">
                     <Label>Delivery ETA</Label>
                     <Input
-                      placeholder="30–45 mins"
+                      placeholder="30 to 45 mins"
                       value={profile.delivery_eta}
                       onChange={(e) => setProfile({ ...profile, delivery_eta: e.target.value })}
                     />

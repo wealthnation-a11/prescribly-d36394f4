@@ -167,8 +167,8 @@ export default function PharmacyManagement() {
                         <MapPin className="h-3 w-3" /> {p.address} · {p.city} {p.state ?? ""}
                       </p>
                       <p className="text-xs text-muted-foreground flex items-center gap-1">
-                        <Mail className="h-3 w-3" /> {p.email ?? "—"}
-                        <Phone className="h-3 w-3 ml-2" /> {p.phone ?? "—"}
+                        <Mail className="h-3 w-3" /> {p.email ?? "N/A"}
+                        <Phone className="h-3 w-3 ml-2" /> {p.phone ?? "N/A"}
                       </p>
                       {p.license_number && (
                         <p className="text-xs text-muted-foreground mt-1">

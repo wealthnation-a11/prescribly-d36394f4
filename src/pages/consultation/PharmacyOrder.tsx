@@ -159,7 +159,7 @@ export default function PharmacyOrder() {
                   </div>
                   <div>
                     <p className="text-xs" style={{ color: CT.muted }}>Deliver to</p>
-                    <p className="text-sm font-semibold" style={{ color: CT.navy }}>{order?.delivery_address ?? "—"}</p>
+                    <p className="text-sm font-semibold" style={{ color: CT.navy }}>{order?.delivery_address ?? "N/A"}</p>
                   </div>
                 </div>
               </div>

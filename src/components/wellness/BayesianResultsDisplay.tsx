@@ -298,7 +298,7 @@ export const BayesianResultsDisplay: React.FC<BayesianResultsDisplayProps> = ({
       {/* Accuracy note */}
       <div className="text-center">
         <p className="text-sm text-muted-foreground">
-          🧠 Bayesian AI Model • Estimated accuracy: 85–95% • Improves with usage
+          🧠 Bayesian AI Model • Estimated accuracy: 85 to 95% • Improves with usage
         </p>
       </div>
     </motion.div>

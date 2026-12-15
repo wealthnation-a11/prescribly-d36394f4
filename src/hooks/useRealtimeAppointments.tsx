@@ -24,7 +24,7 @@ export const useRealtimeAppointments = (role: 'doctor' | 'patient') => {
     if (!user?.id) return;
 
     const channel = supabase
-      .channel(`${role}-appointments-realtime`)
+      .channel(`${role}-appointments-realtime-${user.id}-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

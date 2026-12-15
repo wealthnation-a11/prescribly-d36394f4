@@ -19,7 +19,7 @@ import {
 
 import PatientRecordFiles from "@/components/admin/PatientRecordFiles";
 
-const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "—");
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "N/A");
 
 export default function PatientHealthRecords() {
   const [search, setSearch] = useState("");
@@ -125,8 +125,8 @@ export default function PatientHealthRecords() {
               {patient.first_name} {patient.last_name}
             </p>
             <p className="text-xs text-muted-foreground truncate">
-              {patient.email} · {patient.gender ?? "—"} ·{" "}
-              {patient.date_of_birth ? new Date(patient.date_of_birth).toLocaleDateString() : "DOB —"}
+              {patient.email} · {patient.gender ?? "N/A"} ·{" "}
+              {patient.date_of_birth ? new Date(patient.date_of_birth).toLocaleDateString() : "DOB unavailable"}
             </p>
           </div>
         </div>

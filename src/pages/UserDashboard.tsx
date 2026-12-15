@@ -108,7 +108,7 @@ export const UserDashboard = () => {
     },
     ...(userProfile?.gender === "female" || (userProfile as any)?.womens_health_access ? [{
       title: "Women's Health",
-      description: "Cycle tracking, fertility insights, and pregnancy journey — built for you.",
+      description: "Cycle tracking, fertility insights, and pregnancy journey, built for you.",
       icon: Flower2,
       href: "/womens-health",
       variant: "outline" as const,

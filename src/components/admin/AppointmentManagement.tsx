@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface Appointment {
@@ -15,80 +17,57 @@ interface Appointment {
 }
 
 const AppointmentManagement = () => {
-  const { data: appointments, isLoading } = useQuery({
-    queryKey: ["admin-appointments"],
+  const [status, setStatus] = useState("all");
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["admin-appointments", status, page],
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("admin-appointments", {
-        body: { action: "list" },
+        body: { action: "list", status: status === "all" ? undefined : status, page, limit: 50 },
       });
       if (error) throw error;
-      return data.appointments as Appointment[];
+      return data as { appointments: Appointment[]; totalPages: number };
     },
   });
 
-  const getStatusBadge = (status: string) => {
-    const variants: Record<string, "default" | "secondary" | "destructive"> = {
-      pending: "secondary",
-      approved: "default",
-      completed: "default",
-      cancelled: "destructive",
-    };
-    return <Badge variant={variants[status] || "secondary"}>{status}</Badge>;
-  };
-
-  const filterAppointments = (status?: string) => {
-    if (!appointments) return [];
-    if (!status) return appointments;
-    return appointments.filter((apt) => apt.status === status);
-  };
-
-  if (isLoading) {
-    return <div className="text-center py-8">Loading appointments...</div>;
-  }
-
   return (
-    <Tabs defaultValue="all">
+    <Tabs value={status} onValueChange={value => { setStatus(value); setPage(1); }}>
       <TabsList>
         <TabsTrigger value="all">All</TabsTrigger>
         <TabsTrigger value="pending">Pending</TabsTrigger>
         <TabsTrigger value="approved">Approved</TabsTrigger>
         <TabsTrigger value="completed">Completed</TabsTrigger>
       </TabsList>
-
-      {["all", "pending", "approved", "completed"].map((status) => (
-        <TabsContent key={status} value={status}>
-          <div className="rounded-md border">
+      <TabsContent value={status}>
+        {isLoading ? <p>Loading appointments...</p> : isError ? <p role="alert">Could not load appointments. Please try again.</p> : (
+          <div className="rounded-md border overflow-x-auto">
             <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Patient</TableHead>
-                  <TableHead>Doctor</TableHead>
-                  <TableHead>Scheduled Time</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Fee</TableHead>
-                  <TableHead>Notes</TableHead>
-                </TableRow>
-              </TableHeader>
+              <TableHeader><TableRow>
+                <TableHead>Patient</TableHead><TableHead>Doctor</TableHead><TableHead>Scheduled Time</TableHead>
+                <TableHead>Status</TableHead><TableHead>Fee</TableHead><TableHead>Notes</TableHead>
+              </TableRow></TableHeader>
               <TableBody>
-                {filterAppointments(status === "all" ? undefined : status).map((apt) => (
+                {!data?.appointments.length && <TableRow><TableCell colSpan={6}>No appointments found.</TableCell></TableRow>}
+                {data?.appointments.map(apt => (
                   <TableRow key={apt.id}>
-                    <TableCell>{apt.patient_name}</TableCell>
-                    <TableCell>{apt.doctor_name}</TableCell>
-                    <TableCell>
-                      {new Date(apt.scheduled_time).toLocaleString()}
-                    </TableCell>
-                    <TableCell>{getStatusBadge(apt.status)}</TableCell>
-                    <TableCell>₦{apt.consultation_fee?.toLocaleString()}</TableCell>
-                    <TableCell className="max-w-xs truncate">{apt.notes || "-"}</TableCell>
+                    <TableCell>{apt.patient_name}</TableCell><TableCell>{apt.doctor_name}</TableCell>
+                    <TableCell>{new Date(apt.scheduled_time).toLocaleString()}</TableCell>
+                    <TableCell><Badge variant={apt.status === "cancelled" ? "destructive" : apt.status === "pending" ? "secondary" : "default"}>{apt.status}</Badge></TableCell>
+                    <TableCell>₦{Number(apt.consultation_fee || 0).toLocaleString()}</TableCell>
+                    <TableCell className="max-w-xs truncate">{apt.notes || "N/A"}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
-        </TabsContent>
-      ))}
+        )}
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <Button variant="outline" disabled={isLoading || page <= 1} onClick={() => setPage(p => p - 1)}>Previous appointments</Button>
+          <span>Page {page} of {Math.max(1, data?.totalPages ?? 1)}</span>
+          <Button variant="outline" disabled={isLoading || page >= (data?.totalPages ?? 1)} onClick={() => setPage(p => p + 1)}>Next appointments</Button>
+        </div>
+      </TabsContent>
     </Tabs>
   );
 };
-
 export default AppointmentManagement;

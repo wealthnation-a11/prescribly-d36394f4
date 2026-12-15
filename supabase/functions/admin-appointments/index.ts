@@ -18,8 +18,8 @@ const appointmentListSchema = z.object({
   status: z.enum(['pending', 'approved', 'cancelled', 'completed']).optional(),
   date_from: z.string().regex(/^\d{4}-\d{2}-\d{2}/, "Invalid date format").optional(),
   date_to: z.string().regex(/^\d{4}-\d{2}-\d{2}/, "Invalid date format").optional(),
-  page: z.string().optional().transform(val => val ? parseInt(val) : 1).pipe(z.number().int().positive()),
-  limit: z.string().optional().transform(val => val ? parseInt(val) : 50).pipe(z.number().int().min(1).max(100))
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(50)
 });
 
 serve(async (req) => {
@@ -71,7 +71,8 @@ serve(async (req) => {
     const method = req.method;
     const body = method !== 'GET' ? await req.json() : {};
     const { action } = body;
-    const appointmentId = url.pathname.split('/').pop();
+    const pathId = url.pathname.split('/').pop();
+    const appointmentId = body.appointmentId ?? (pathId === 'admin-appointments' ? undefined : pathId);
 
     // Validate appointment ID if present
     if (appointmentId && appointmentId !== 'admin-appointments') {
@@ -88,11 +89,11 @@ serve(async (req) => {
     if ((method === 'POST' && action === 'list') || (method === 'GET' && !appointmentId)) {
       // Validate list parameters
       const listData = {
-        status: url.searchParams.get('status'),
-        date_from: url.searchParams.get('date_from'),
-        date_to: url.searchParams.get('date_to'),
-        page: url.searchParams.get('page'),
-        limit: url.searchParams.get('limit')
+        status: body.status ?? url.searchParams.get('status') ?? undefined,
+        date_from: body.date_from ?? url.searchParams.get('date_from') ?? undefined,
+        date_to: body.date_to ?? url.searchParams.get('date_to') ?? undefined,
+        page: body.page ?? url.searchParams.get('page') ?? undefined,
+        limit: body.limit ?? url.searchParams.get('limit') ?? undefined,
       };
 
       const validation = appointmentListSchema.safeParse(listData);
@@ -113,22 +114,24 @@ serve(async (req) => {
       let query = supabase
         .from('appointments')
         .select(`
-          id, scheduled_time, status, consultation_fee, duration_minutes, 
+          id, scheduled_date, scheduled_time, status, consultation_fee:payment_amount, 
           notes, created_at, patient_id, doctor_id
         `, { count: 'exact' })
         .range(offset, offset + limit - 1)
-        .order('scheduled_time', { ascending: false });
+        .order('scheduled_date', { ascending: false })
+        .order('scheduled_time', { ascending: false })
+        .order('id', { ascending: true });
 
       if (status) {
         query = query.eq('status', status);
       }
 
       if (dateFrom) {
-        query = query.gte('scheduled_time', dateFrom);
+        query = query.gte('scheduled_date', dateFrom);
       }
 
       if (dateTo) {
-        query = query.lte('scheduled_time', dateTo);
+        query = query.lte('scheduled_date', dateTo);
       }
 
       const { data: appointments, error, count } = await query;
@@ -153,34 +156,17 @@ serve(async (req) => {
           
           return {
             ...appointment,
+            scheduled_time: appointment.scheduled_time?.includes('T') ? appointment.scheduled_time : `${appointment.scheduled_date}T${appointment.scheduled_time || '09:00:00'}`,
+            patient_name: `${patient?.first_name ?? ''} ${patient?.last_name ?? ''}`.trim() || 'Patient',
+            doctor_name: `${doctor?.first_name ?? ''} ${doctor?.last_name ?? ''}`.trim() || 'Doctor',
             patient: patient || { user_id: appointment.patient_id, first_name: '', last_name: '', email: '' },
             doctor: doctor || { user_id: appointment.doctor_id, first_name: '', last_name: '', email: '' }
           };
         })
       );
 
-      // Get summary stats
-      const { data: allAppointments } = await supabase
-        .from('appointments')
-        .select('status, scheduled_time, consultation_fee');
-
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-      const stats = {
-        total: allAppointments?.length || 0,
-        pending: allAppointments?.filter(a => a.status === 'pending').length || 0,
-        approved: allAppointments?.filter(a => a.status === 'approved').length || 0,
-        completed: allAppointments?.filter(a => a.status === 'completed').length || 0,
-        cancelled: allAppointments?.filter(a => a.status === 'cancelled').length || 0,
-        today: allAppointments?.filter(a => {
-          const aptDate = new Date(a.scheduled_time);
-          return aptDate >= today && aptDate < new Date(today.getTime() + 24 * 60 * 60 * 1000);
-        }).length || 0,
-        total_revenue: allAppointments
-          ?.filter(a => a.status === 'completed')
-          .reduce((sum, a) => sum + (parseFloat(a.consultation_fee) || 0), 0) || 0
-      };
+      const { data: stats, error: statsError } = await supabase.rpc('admin_appointment_stats');
+      if (statsError) throw statsError;
 
       return new Response(JSON.stringify({
         appointments: appointmentsWithProfiles,
@@ -192,10 +178,13 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
 
-    } else if (method === 'PUT' && appointmentId) {
+    } else if (((method === 'POST' && action === 'update') || method === 'PUT') && appointmentId) {
       // Update appointment status
-      const body = await req.json();
-      const { status, notes } = body;
+      const validation = appointmentUpdateSchema.safeParse(body);
+      if (!validation.success) return new Response(JSON.stringify({ error: 'Invalid appointment update' }), {
+        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+      const { status, notes } = validation.data;
 
       const { data: updatedAppointment, error } = await supabase
         .from('appointments')
@@ -268,10 +257,9 @@ serve(async (req) => {
     }
 
   } catch (error) {
-    console.error('Error in admin-appointments:', error);
+    console.error('admin-appointments request failed');
     return new Response(JSON.stringify({ 
       error: 'Internal server error',
-      details: error.message 
     }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

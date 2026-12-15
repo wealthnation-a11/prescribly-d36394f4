@@ -112,7 +112,7 @@ export default function PartnerAccess() {
   return (
     <WHLayout title="Partner Access">
       <p className="text-sm text-muted-foreground mb-4">
-        Invite someone you trust — a partner, husband or friend — to help track your cycle. They'll
+        Invite someone you trust, a partner, husband or friend, to help track your cycle. They'll
         only see exactly what you allow, and you can revoke access at any time.
       </p>
 

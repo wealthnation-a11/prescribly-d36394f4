@@ -64,7 +64,7 @@ export default function PrescriptionResult() {
     if (!items.length) return;
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text("PrescriblyCare — Prescription", 14, 20);
+    doc.text("PrescriblyCare, Prescription", 14, 20);
     doc.setFontSize(11);
     doc.text(`Issued by: ${doctorName}`, 14, 30);
     doc.text(`Date: ${new Date(items[0].created_at).toLocaleDateString()}`, 14, 37);
@@ -74,9 +74,9 @@ export default function PrescriptionResult() {
       doc.text(`${i + 1}. ${it.medication}`, 14, y);
       doc.setFont(undefined, "normal");
       y += 7;
-      doc.text(`Dosage: ${it.dosage ?? "-"}   Frequency: ${it.frequency ?? "-"}`, 18, y);
+      doc.text(`Dosage: ${it.dosage ?? "N/A"}   Frequency: ${it.frequency ?? "N/A"}`, 18, y);
       y += 6;
-      doc.text(`Duration: ${it.duration ?? "-"}`, 18, y);
+      doc.text(`Duration: ${it.duration ?? "N/A"}`, 18, y);
       y += 6;
       if (it.instructions) {
         doc.text(`Instructions: ${it.instructions}`, 18, y, { maxWidth: 170 });

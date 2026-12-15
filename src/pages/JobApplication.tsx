@@ -85,7 +85,7 @@ export default function JobApplication() {
     }
 
     // Create email content
-    const subject = `Job Application: ${jobInfo.title} - ${formData.fullName}`;
+    const subject = `Job Application: ${jobInfo.title}: ${formData.fullName}`;
     const body = `
 Dear PrescriblyCare Hiring Team,
 

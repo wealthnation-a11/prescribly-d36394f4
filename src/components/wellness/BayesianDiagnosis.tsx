@@ -325,7 +325,7 @@ export const BayesianDiagnosis: React.FC<BayesianDiagnosisProps> = ({
       {/* Accuracy note */}
       <div className="text-center">
         <p className="text-xs text-muted-foreground">
-          Estimated model accuracy: ~85–95% (improves with use)
+          Estimated model accuracy: ~85 to 95% (improves with use)
         </p>
       </div>
     </motion.div>

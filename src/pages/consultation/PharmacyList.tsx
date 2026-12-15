@@ -302,7 +302,7 @@ export default function PharmacyList() {
               ))}
               {!selectedStock?.items.length && (
                 <p className="text-sm" style={{ color: CT.muted }}>
-                  No prescription items found yet — the pharmacy will confirm your list.
+                  No prescription items found yet, the pharmacy will confirm your list.
                 </p>
               )}
               <div className="flex justify-between text-sm">

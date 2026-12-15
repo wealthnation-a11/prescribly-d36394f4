@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, MessageSquare, Package } from "lucide-react";
 
 const naira = (n: number) => `₦${Number(n || 0).toLocaleString("en-NG")}`;
-const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "—");
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "N/A");
 
 /** Admin oversight of pharmacy orders, the prescription behind them and the
  *  patient ↔ pharmacy conversation. Read-only. */

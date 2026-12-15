@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { APPOINTMENT_COLUMNS, normalizeAppointment } from "@/lib/appointments";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
@@ -27,64 +29,49 @@ interface Appointment {
   id: string;
   scheduled_time: string;
   notes: string | null;
-  consultation_log: string | null;
 }
 
 interface Prescription {
   id: string;
   diagnosis: string | null;
   instructions: string | null;
-  issued_at: string;
+  created_at: string;
 }
 
-const formatDateTime = (d?: string | null) => (d ? new Date(d).toLocaleString() : "—");
+const formatDateTime = (d?: string | null) => (d ? new Date(d).toLocaleString() : "N/A");
 
 export default function PatientDetails() {
-  const { id } = useParams<{ id: string }>();
+  const { patientId: id } = useParams<{ patientId: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isDoctor, loading: roleLoading } = useUserRole();
 
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [prescriptions, setPrescriptions] = useState<Prescription[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const load = async () => {
-      if (!user || !id) return;
-      setLoading(true);
-
-      // Patient profile (RLS allows if doctor has completed appointment with this patient)
-      const { data: prof } = await supabase
-        .from("profiles")
-        .select("user_id, first_name, last_name, email, phone, gender, date_of_birth, avatar_url")
-        .eq("user_id", id)
-        .maybeSingle();
-      setProfile((prof as any) || null);
-
-      // Appointments between this doctor and patient
-      const { data: appts } = await supabase
-        .from("appointments")
-        .select("id, scheduled_time, notes, consultation_log")
-        .eq("doctor_id", user.id)
-        .eq("patient_id", id)
-        .order("scheduled_time", { ascending: false });
-      setAppointments(((appts as any) || []) as Appointment[]);
-
-      // Prescriptions for this patient by this doctor
-      const { data: presc } = await supabase
-        .from("prescriptions")
-        .select("id, diagnosis, instructions, issued_at")
-        .eq("doctor_id", user.id)
-        .eq("patient_id", id)
-        .order("issued_at", { ascending: false });
-      setPrescriptions(((presc as any) || []) as Prescription[]);
-
-      setLoading(false);
-    };
-    load();
-  }, [user, id]);
+  const { data, isLoading: loading, isError } = useQuery({
+    queryKey: ["doctor-patient-records", user?.id, id],
+    enabled: !!user?.id && !!id,
+    queryFn: async () => {
+      const [prof, appts, presc] = await Promise.all([
+        supabase.from("profiles")
+          .select("user_id, first_name, last_name, email, phone, gender, date_of_birth, avatar_url")
+          .eq("user_id", id!).maybeSingle(),
+        supabase.from("appointments").select(APPOINTMENT_COLUMNS)
+          .eq("doctor_id", user!.id).eq("patient_id", id!)
+          .order("scheduled_date", { ascending: false }).order("scheduled_time", { ascending: false }),
+        supabase.from("prescriptions").select("id, diagnosis, instructions, created_at")
+          .eq("doctor_id", user!.id).eq("patient_id", id!)
+          .order("created_at", { ascending: false }),
+      ]);
+      if (prof.error || appts.error || presc.error) throw new Error("Could not load patient records.");
+      return {
+        profile: prof.data as Profile | null,
+        appointments: (appts.data ?? []).map(normalizeAppointment) as Appointment[],
+        prescriptions: (presc.data ?? []) as Prescription[],
+      };
+    },
+  });
+  const profile = data?.profile ?? null;
+  const appointments = data?.appointments ?? [];
+  const prescriptions = data?.prescriptions ?? [];
 
   const lastAppointmentDate = useMemo(() => appointments[0]?.scheduled_time, [appointments]);
 
@@ -106,6 +93,7 @@ export default function PatientDetails() {
       showBackButton={true}
     >
       <div className="space-y-6">
+        {isError && <p role="alert" className="text-destructive">Could not load patient records. Please try again.</p>}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-1">
           <CardHeader className="pb-3">
@@ -172,9 +160,7 @@ export default function PatientDetails() {
                     {a.notes && (
                       <div className="text-sm"><span className="font-medium">Notes: </span>{a.notes}</div>
                     )}
-                    {a.consultation_log && (
-                      <div className="text-sm mt-1 whitespace-pre-wrap"><span className="font-medium">Consultation: </span>{a.consultation_log}</div>
-                    )}
+
                   </div>
                 ))}
               </div>
@@ -207,9 +193,9 @@ export default function PatientDetails() {
                 <TableBody>
                   {prescriptions.map((p) => (
                     <TableRow key={p.id}>
-                      <TableCell>{formatDateTime(p.issued_at)}</TableCell>
-                      <TableCell className="truncate max-w-[220px]">{p.diagnosis || "—"}</TableCell>
-                      <TableCell className="truncate max-w-[360px]">{p.instructions || "—"}</TableCell>
+                      <TableCell>{formatDateTime(p.created_at)}</TableCell>
+                      <TableCell className="truncate max-w-[220px]">{p.diagnosis || "N/A"}</TableCell>
+                      <TableCell className="truncate max-w-[360px]">{p.instructions || "N/A"}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

@@ -200,7 +200,7 @@ export default function PharmacyPortal() {
           </div>
           <CardTitle>PrescriblyCare Pharmacy Portal</CardTitle>
           <CardDescription>
-            Join the PrescriblyCare pharmacy network — publish your prices, chat with patients and
+            Join the PrescriblyCare pharmacy network, publish your prices, chat with patients and
             fulfil prescription orders.
           </CardDescription>
         </CardHeader>

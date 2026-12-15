@@ -155,7 +155,7 @@ const PeriodTodayFlo = () => {
         <div>
           <p className="text-xs text-muted-foreground">Ovulation</p>
           <p className="font-bold">{format(cycle.ovulationDate, "d MMM")}</p>
-          <p className="text-xs text-muted-foreground">Fertile: {format(cycle.fertileStart, "d MMM")} – {format(cycle.fertileEnd, "d MMM")}</p>
+          <p className="text-xs text-muted-foreground">Fertile: {format(cycle.fertileStart, "d MMM")}  to  {format(cycle.fertileEnd, "d MMM")}</p>
         </div>
         <div className="text-right">
           <p className="text-xs text-muted-foreground">Next period</p>

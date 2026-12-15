@@ -50,17 +50,18 @@ const DoctorApplicationsManagement = () => {
   const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null);
   const [notes, setNotes] = useState("");
   const [activeTab, setActiveTab] = useState("pending");
+  const [page, setPage] = useState(1);
   const [viewingDocsFor, setViewingDocsFor] = useState<Doctor | null>(null);
   const [signedUrls, setSignedUrls] = useState<Record<string, string>>({});
   const [loadingDocs, setLoadingDocs] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: doctors, isLoading } = useQuery({
-    queryKey: ['admin-doctors', activeTab],
+  const { data: doctors, isLoading, isError } = useQuery({
+    queryKey: ['admin-doctors', activeTab, page],
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke('admin-doctors', {
-        body: { action: 'list', status: activeTab !== 'all' ? activeTab : undefined, page: 1, limit: 50 },
+        body: { action: 'list', status: activeTab !== 'all' ? activeTab : undefined, page, limit: 50 },
       });
       if (error) throw error;
       return data;
@@ -174,7 +175,7 @@ const DoctorApplicationsManagement = () => {
 
   return (
     <div className="w-full">
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+      <Tabs value={activeTab} onValueChange={(tab) => { setActiveTab(tab); setPage(1); }} className="w-full">
         <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 h-auto gap-1 p-1">
           <TabsTrigger value="pending" className="text-xs sm:text-sm px-2 py-2">
             <Clock className="w-3.5 h-3.5 mr-1 sm:mr-2" />
@@ -194,7 +195,7 @@ const DoctorApplicationsManagement = () => {
         </TabsList>
 
         <TabsContent value={activeTab} className="mt-4">
-          {isLoading ? (
+          {isError ? <p role="alert">Could not load doctor applications. Please try again.</p> : isLoading ? (
             <div className="flex justify-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-2 border-primary border-t-transparent"></div>
             </div>
@@ -276,6 +277,11 @@ const DoctorApplicationsManagement = () => {
           )}
         </TabsContent>
       </Tabs>
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <Button variant="outline" disabled={isLoading || page <= 1} onClick={() => setPage(p => p - 1)}>Previous applications</Button>
+        <span className="text-sm">Page {page} of {Math.max(1, doctors?.totalPages ?? 1)}</span>
+        <Button variant="outline" disabled={isLoading || page >= (doctors?.totalPages ?? 1)} onClick={() => setPage(p => p + 1)}>Next applications</Button>
+      </div>
 
       {/* KYC Documents Viewer Dialog */}
       <Dialog open={!!viewingDocsFor} onOpenChange={() => setViewingDocsFor(null)}>
@@ -283,7 +289,7 @@ const DoctorApplicationsManagement = () => {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5 text-primary" />
-              KYC Documents — {viewingDocsFor?.profiles.first_name} {viewingDocsFor?.profiles.last_name}
+              KYC Documents, {viewingDocsFor?.profiles.first_name} {viewingDocsFor?.profiles.last_name}
             </DialogTitle>
             <DialogDescription>
               Review uploaded verification documents before approving this doctor.

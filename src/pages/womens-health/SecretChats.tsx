@@ -156,7 +156,7 @@ const SecretChats = () => {
           </div>
           <h2 className="font-bold text-lg">{hasPin ? "Enter your PIN" : "Create a PIN"}</h2>
           <p className="text-xs text-muted-foreground mt-1">
-            {hasPin ? "Your Secret Chats are private and PIN-protected." : "Choose a 4–12 digit PIN. You'll use it to open Secret Chats."}
+            {hasPin ? "Your Secret Chats are private and PIN-protected." : "Choose a 4 to 12 digit PIN. You'll use it to open Secret Chats."}
           </p>
           <div className="mt-4 space-y-2">
             <Input inputMode="numeric" maxLength={12} placeholder="PIN"

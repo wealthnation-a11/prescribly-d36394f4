@@ -182,11 +182,11 @@ const TodaysLogRow = () => {
   });
 
   const tiles = [
-    { label: "Flow", value: pl?.flow ?? "—", Icon: Droplet, tone: "text-wh-pink" },
-    { label: "Mood", value: dhl?.mood ?? pl?.mood ?? "—", Icon: Smile, tone: "text-wh-purple" },
-    { label: "Energy", value: dhl?.energy ?? "—", Icon: Zap, tone: "text-wh-blue" },
-    { label: "Sleep", value: dhl?.sleep_hours ? `${dhl.sleep_hours}h` : "—", Icon: Moon, tone: "text-wh-orange" },
-    { label: "Symptoms", value: pl?.symptoms?.length ? `${pl.symptoms.length}` : "—", Icon: Activity, tone: "text-wh-green" },
+    { label: "Flow", value: pl?.flow ?? "N/A", Icon: Droplet, tone: "text-wh-pink" },
+    { label: "Mood", value: dhl?.mood ?? pl?.mood ?? "N/A", Icon: Smile, tone: "text-wh-purple" },
+    { label: "Energy", value: dhl?.energy ?? "N/A", Icon: Zap, tone: "text-wh-blue" },
+    { label: "Sleep", value: dhl?.sleep_hours ? `${dhl.sleep_hours}h` : "N/A", Icon: Moon, tone: "text-wh-orange" },
+    { label: "Symptoms", value: pl?.symptoms?.length ? `${pl.symptoms.length}` : "N/A", Icon: Activity, tone: "text-wh-green" },
   ];
 
   return (
@@ -236,7 +236,7 @@ const PeriodHistory = () => {
               <div className="h-10 w-10 rounded-2xl bg-wh-pink-soft grid place-items-center"><Droplet className="h-5 w-5 text-wh-pink" /></div>
               <div className="flex-1">
                 <p className="font-semibold text-sm">{format(new Date(l.log_date), "EEE, d MMM yyyy")}</p>
-                <p className="text-xs text-muted-foreground capitalize">Flow: {l.flow ?? "—"} · Pain {l.pain_level ?? 0}/10 · {l.mood ?? "—"}</p>
+                <p className="text-xs text-muted-foreground capitalize">Flow: {l.flow ?? "N/A"} · Pain {l.pain_level ?? 0}/10 · {l.mood ?? "N/A"}</p>
               </div>
             </Card>
           ))}
@@ -354,7 +354,7 @@ const FertilityToday = () => {
       {/* 4 stat cards */}
       <div className="grid grid-cols-4 gap-2 mb-4">
         <StatCard Icon={CalIcon} tone="text-wh-pink" label="Ovulation Date" value={format(cycle.ovulationDate, "MMM d")} sub={format(cycle.ovulationDate, "EEEE")} />
-        <StatCard Icon={Flower2} tone="text-wh-pink" label="Fertile Window" value={`${format(cycle.fertileStart, "MMM d")}–${format(cycle.fertileEnd, "d")}`} sub={`${Math.round((cycle.fertileEnd.getTime() - cycle.fertileStart.getTime()) / 86400000) + 1} Days`} />
+        <StatCard Icon={Flower2} tone="text-wh-pink" label="Fertile Window" value={`${format(cycle.fertileStart, "MMM d")} to ${format(cycle.fertileEnd, "d")}`} sub={`${Math.round((cycle.fertileEnd.getTime() - cycle.fertileStart.getTime()) / 86400000) + 1} Days`} />
         <StatCard Icon={Heart} tone="text-wh-pink" label="Conception" value={isHigh ? "High" : "Low"} sub="Probability" />
         <StatCard Icon={Activity} tone="text-wh-pink" label="Cycle Day" value={`Day ${cycle.cycleDay}`} sub={`of ${cycle.cycleLength}`} />
       </div>
@@ -382,7 +382,7 @@ const FertilityToday = () => {
         <ul className="space-y-2 text-sm">
           <li className="flex gap-2"><ClipboardList className="h-4 w-4 text-wh-purple flex-shrink-0 mt-0.5" /><span>Your fertility is highest <b>1 day before</b> ovulation.</span></li>
           <li className="flex gap-2"><CalIcon className="h-4 w-4 text-wh-purple flex-shrink-0 mt-0.5" /><span>You usually ovulate around <b>Day {cycle.cycleLength - 14}</b> of your cycle.</span></li>
-          <li className="flex gap-2"><Heart className="h-4 w-4 text-wh-purple flex-shrink-0 mt-0.5" /><span>Having intercourse every 1–2 days increases your chances.</span></li>
+          <li className="flex gap-2"><Heart className="h-4 w-4 text-wh-purple flex-shrink-0 mt-0.5" /><span>Having intercourse every 1 to 2 days increases your chances.</span></li>
         </ul>
       </Card>
     </WHLayout>
@@ -575,8 +575,8 @@ const PeriodInsights = () => {
     <WHLayout title="Period Tracking">
       <TopTabs tabs={PERIOD_TABS} />
       <div className="grid grid-cols-2 gap-2 mb-3">
-        <Card className="p-3"><p className="text-xs text-muted-foreground">Avg Cycle</p><p className="font-bold text-lg">{profile?.avg_cycle_length ?? "—"} d</p></Card>
-        <Card className="p-3"><p className="text-xs text-muted-foreground">Avg Period</p><p className="font-bold text-lg">{profile?.avg_period_length ?? "—"} d</p></Card>
+        <Card className="p-3"><p className="text-xs text-muted-foreground">Avg Cycle</p><p className="font-bold text-lg">{profile?.avg_cycle_length ?? "N/A"} d</p></Card>
+        <Card className="p-3"><p className="text-xs text-muted-foreground">Avg Period</p><p className="font-bold text-lg">{profile?.avg_period_length ?? "N/A"} d</p></Card>
       </div>
       <Card className="p-4 mb-3">
         <p className="font-semibold mb-2 text-sm">Sleep Trend (last 30 days)</p>
@@ -594,7 +594,7 @@ const PeriodInsights = () => {
         )}
       </Card>
       <Card className="p-4 bg-wh-blue-soft border-0">
-        <p className="text-sm flex items-start gap-2"><Sparkles className="h-4 w-4 text-wh-blue mt-0.5" /><span>Keep logging daily — your insights get smarter with every entry.</span></p>
+        <p className="text-sm flex items-start gap-2"><Sparkles className="h-4 w-4 text-wh-blue mt-0.5" /><span>Keep logging daily, your insights get smarter with every entry.</span></p>
       </Card>
     </WHLayout>
   );
@@ -766,8 +766,8 @@ const BabySizeCard = ({ week }: { week: number }) => {
         <>
           <p className="text-xl font-extrabold text-wh-purple mt-0.5 leading-tight">{data.size_comparison} <span className="text-xl">{data.size_emoji ?? "🌱"}</span></p>
           <div className="flex gap-3 mt-2 text-[11px]">
-            <div><p className="text-muted-foreground leading-none">Length</p><p className="font-bold text-xs mt-0.5">{data.length_cm ?? "—"} cm</p></div>
-            <div><p className="text-muted-foreground leading-none">Weight</p><p className="font-bold text-xs mt-0.5">{data.weight_g ?? "—"} g</p></div>
+            <div><p className="text-muted-foreground leading-none">Length</p><p className="font-bold text-xs mt-0.5">{data.length_cm ?? "N/A"} cm</p></div>
+            <div><p className="text-muted-foreground leading-none">Weight</p><p className="font-bold text-xs mt-0.5">{data.weight_g ?? "N/A"} g</p></div>
           </div>
         </>
       ) : (
@@ -831,11 +831,11 @@ const HealthLogSummary = () => {
     queryFn: async () => (await (supabase as any).from("daily_health_logs").select("*").eq("user_id", user!.id).eq("log_date", today).maybeSingle()).data,
   });
   const stats = [
-    { Icon: Activity, label: "Weight", val: dhl?.weight_kg ? `${dhl.weight_kg} kg` : "—", sub: dhl?.weight_kg ? "Logged" : "Not set", color: "text-wh-pink" },
-    { Icon: Droplet, label: "Water", val: dhl?.water_glasses != null ? `${dhl.water_glasses} / 8` : "—", sub: dhl?.water_glasses >= 6 ? "Good" : "Keep going", color: "text-wh-blue" },
-    { Icon: Moon, label: "Sleep", val: dhl?.sleep_hours ? `${dhl.sleep_hours}h` : "—", sub: dhl?.sleep_hours >= 7 ? "Good" : "Rest more", color: "text-wh-purple" },
-    { Icon: Zap, label: "Activity", val: dhl?.exercise_minutes != null ? `${dhl.exercise_minutes} min` : "—", sub: dhl?.exercise_minutes ? "Logged" : "—", color: "text-wh-green" },
-    { Icon: Smile, label: "Mood", val: dhl?.mood ?? "—", sub: dhl?.mood ? "Logged" : "—", color: "text-wh-orange" },
+    { Icon: Activity, label: "Weight", val: dhl?.weight_kg ? `${dhl.weight_kg} kg` : "N/A", sub: dhl?.weight_kg ? "Logged" : "Not set", color: "text-wh-pink" },
+    { Icon: Droplet, label: "Water", val: dhl?.water_glasses != null ? `${dhl.water_glasses} / 8` : "N/A", sub: dhl?.water_glasses >= 6 ? "Good" : "Keep going", color: "text-wh-blue" },
+    { Icon: Moon, label: "Sleep", val: dhl?.sleep_hours ? `${dhl.sleep_hours}h` : "N/A", sub: dhl?.sleep_hours >= 7 ? "Good" : "Rest more", color: "text-wh-purple" },
+    { Icon: Zap, label: "Activity", val: dhl?.exercise_minutes != null ? `${dhl.exercise_minutes} min` : "N/A", sub: dhl?.exercise_minutes ? "Logged" : "N/A", color: "text-wh-green" },
+    { Icon: Smile, label: "Mood", val: dhl?.mood ?? "N/A", sub: dhl?.mood ? "Logged" : "N/A", color: "text-wh-orange" },
   ];
   return (
     <Card className="p-4 mb-4">
@@ -894,7 +894,7 @@ const UpcomingAppointments = () => {
                 <div className="h-12 w-12 rounded-xl bg-wh-pink-soft text-wh-pink grid place-items-center text-center">
                   <div>
                     <p className="text-[9px] font-bold uppercase leading-none">{d ? format(d, "MMM") : ""}</p>
-                    <p className="text-base font-extrabold leading-none mt-0.5">{d ? format(d, "d") : "—"}</p>
+                    <p className="text-base font-extrabold leading-none mt-0.5">{d ? format(d, "d") : "N/A"}</p>
                   </div>
                 </div>
                 <div className="flex-1 min-w-0">

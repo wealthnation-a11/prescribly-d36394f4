@@ -4335,6 +4335,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_appointment_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_list_blog_comments: {
         Args: Record<PropertyKey, never>
         Returns: {

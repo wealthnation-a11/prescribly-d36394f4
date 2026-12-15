@@ -172,7 +172,7 @@ export default function ChatWithDoctor() {
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-3.5 w-3.5 text-primary mt-0.5 flex-shrink-0" />
-                      Chat, voice, or video — all from inside PrescriblyCare
+                      Chat, voice, or video, all from inside PrescriblyCare
                     </li>
                   </ul>
                 </div>

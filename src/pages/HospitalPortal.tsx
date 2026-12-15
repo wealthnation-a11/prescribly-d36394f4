@@ -59,7 +59,7 @@ const HospitalPortal = () => {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   usePageSEO({
-    title: "Hospital Portal - PrescriblyCare",
+    title: "Hospital Portal | PrescriblyCare",
     description: "Register your hospital or log in to the facility staff dashboard",
   });
 

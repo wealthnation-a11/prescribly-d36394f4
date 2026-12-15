@@ -30,7 +30,7 @@ export const SupportForm = ({
   const handleSubmit = () => {
     const { name, email, category, subject, message } = formData;
     
-    const emailSubject = encodeURIComponent(`Support Request: ${category} - ${subject}`);
+    const emailSubject = encodeURIComponent(`Support Request: ${category}: ${subject}`);
     const emailBody = encodeURIComponent(
       `Name: ${name}\nEmail: ${email}\nCategory: ${category}\n\nMessage:\n${message}`
     );

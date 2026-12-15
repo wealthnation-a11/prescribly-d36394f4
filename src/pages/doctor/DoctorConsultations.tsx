@@ -34,7 +34,7 @@ const fmt = (d?: string | null) =>
         hour: "2-digit",
         minute: "2-digit",
       })
-    : "—";
+    : "N/A";
 
 export default function DoctorConsultations() {
   const { user } = useAuth();
@@ -86,7 +86,7 @@ export default function DoctorConsultations() {
       qc.invalidateQueries({ queryKey: ["doctor-consultations"] });
       navigate(`/consultation/${id}/live`);
     },
-    onError: () => toast.error("Could not accept — it may have been taken already"),
+    onError: () => toast.error("Could not accept. It may have been taken already"),
   });
 
   const buckets = useMemo(() => {

@@ -200,12 +200,12 @@ export default function LogisticsDashboard() {
             <div className="min-w-0 flex-1 space-y-3">
               <div>
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Pick up</p>
-                <p className="font-medium">{job.pickup_address || job.pharmacy?.address || "—"}</p>
+                <p className="font-medium">{job.pickup_address || job.pharmacy?.address || "N/A"}</p>
               </div>
               <div>
                 <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Deliver to</p>
                 <p className="font-medium">
-                  {job.delivery_address || "—"}
+                  {job.delivery_address || "N/A"}
                   {job.recipient_name ? ` · ${job.recipient_name}` : ""}
                 </p>
               </div>

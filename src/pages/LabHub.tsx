@@ -21,19 +21,19 @@ const STAGES = [
 
 const CATEGORIES = [
   { icon: Droplets, name: "Blood work", tests: ["Full blood count", "Malaria parasite", "Blood group & genotype"], prep: "No fasting needed for most tests." },
-  { icon: HeartPulse, name: "Heart & cholesterol", tests: ["Lipid profile", "ECG", "Blood pressure check"], prep: "Fast for 9–12 hours before a lipid profile." },
+  { icon: HeartPulse, name: "Heart & cholesterol", tests: ["Lipid profile", "ECG", "Blood pressure check"], prep: "Fast for 9 to 12 hours before a lipid profile." },
   { icon: Activity, name: "Diabetes & sugar", tests: ["Fasting blood sugar", "HbA1c", "Glucose tolerance"], prep: "Fast overnight for fasting blood sugar." },
   { icon: FlaskConical, name: "Liver & kidney", tests: ["Liver function test", "Kidney function test", "Urinalysis"], prep: "Drink water as usual; avoid alcohol the day before." },
   { icon: Microscope, name: "Infections", tests: ["Typhoid (Widal)", "Hepatitis B & C", "HIV screening"], prep: "No preparation needed." },
   { icon: Baby, name: "Women & pregnancy", tests: ["Pregnancy test", "Hormone profile", "Pap smear"], prep: "Some hormone tests depend on your cycle day." },
   { icon: Bone, name: "Scans & imaging", tests: ["Ultrasound", "X-ray", "CT / MRI referral"], prep: "Your doctor will tell you how to prepare." },
-  { icon: ShieldCheck, name: "Full wellness check", tests: ["General health screen", "Thyroid profile", "Vitamin D"], prep: "Fast for 9–12 hours for the full panel." },
+  { icon: ShieldCheck, name: "Full wellness check", tests: ["General health screen", "Thyroid profile", "Vitamin D"], prep: "Fast for 9 to 12 hours for the full panel." },
 ];
 
 const SCAN_STATUS: Record<string, string> = { processing: "Analysing", unpaid: "Ready · Unlock", paid: "Unlocked", failed: "Failed" };
 
 export default function LabHub() {
-  usePageSEO({ title: "Laboratory - PrescriblyCare", description: "Track your lab tests, understand your results and see which tests check what.", canonicalPath: "/lab" });
+  usePageSEO({ title: "Laboratory | PrescriblyCare", description: "Track your lab tests, understand your results and see which tests check what.", canonicalPath: "/lab" });
   const { user } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState<string | null>(CATEGORIES[0].name);

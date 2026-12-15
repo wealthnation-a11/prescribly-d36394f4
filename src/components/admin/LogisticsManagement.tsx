@@ -70,7 +70,7 @@ export default function LogisticsManagement() {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold truncate">{c.name}</p>
                 <p className="text-xs text-muted-foreground">
-                  {c.contact_person || "—"} · Registered {new Date(c.created_at).toLocaleDateString()}
+                  {c.contact_person || "N/A"} · Registered {new Date(c.created_at).toLocaleDateString()}
                 </p>
               </div>
               <Badge variant={c.status === "approved" ? "default" : c.status === "suspended" ? "destructive" : "secondary"} className="capitalize">
@@ -80,7 +80,7 @@ export default function LogisticsManagement() {
             <div className="grid sm:grid-cols-2 gap-1 text-xs text-muted-foreground">
               {c.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{c.phone}</span>}
               {c.email && <span className="flex items-center gap-1 truncate"><Mail className="h-3 w-3" />{c.email}</span>}
-              <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{[c.address, c.city, c.state].filter(Boolean).join(", ") || "—"}</span>
+              <span className="flex items-center gap-1"><MapPin className="h-3 w-3" />{[c.address, c.city, c.state].filter(Boolean).join(", ") || "N/A"}</span>
               {c.coverage_areas && <span>Covers: {c.coverage_areas}</span>}
               {c.registration_number && <span>Reg. no: {c.registration_number}</span>}
             </div>

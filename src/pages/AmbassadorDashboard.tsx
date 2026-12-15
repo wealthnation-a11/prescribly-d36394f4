@@ -23,7 +23,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export default function AmbassadorDashboard() {
-  usePageSEO({ title: "Ambassador Program - PrescriblyCare", description: "Refer patients and earn on every completed consultation.", canonicalPath: "/ambassador" });
+  usePageSEO({ title: "Ambassador Program | PrescriblyCare", description: "Refer patients and earn on every completed consultation.", canonicalPath: "/ambassador" });
   const { data, isLoading, isError } = useAmbassadorSummary();
   const { data: payouts = [] } = useAmbassadorPayouts();
   const request = useRequestPayout();
@@ -139,7 +139,7 @@ export default function AmbassadorDashboard() {
                 <Progress value={ms.percent} className="h-3" aria-label="Milestone progress" />
                 <p className="mt-2 text-sm">
                   <span className="font-semibold">{ms.done} of {ms.target}</span> referred patients have completed a consultation
-                  {ms.unlocked ? " — withdrawal unlocked." : ` — ${ms.remaining} more to unlock withdrawal.`}
+                  {ms.unlocked ? ", withdrawal unlocked." : `, ${ms.remaining} more to unlock withdrawal.`}
                 </p>
               </CardContent>
             </Card>

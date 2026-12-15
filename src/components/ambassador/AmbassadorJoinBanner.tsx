@@ -14,13 +14,13 @@ const RULES = [
   { icon: ShieldCheck, title: "Fair-play verification", text: "Only real patients and real consultations count. Self-referrals and fake accounts are removed." },
 ];
 
-/** Entry banner + rules agreement. Shows a shortcut instead once the user has joined. */
+/** Entry banner and rules agreement; enrolled patients use the side menu. */
 export function AmbassadorJoinBanner() {
   const navigate = useNavigate();
   const { data, isLoading } = useAmbassadorSummary();
   const join = useJoinAmbassador();
   const [open, setOpen] = useState(false);
-  if (isLoading) return null;
+  if (isLoading || !data || data.enrolled) return null;
   const enrolled = !!data?.enrolled;
 
   const accept = () =>

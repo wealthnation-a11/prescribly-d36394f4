@@ -30,7 +30,7 @@ export const CustomTeamContactForm = ({
   const handleSubmit = () => {
     const { organizationName, contactName, email, organizationType, teamSize, specificNeeds } = formData;
     
-    const emailSubject = encodeURIComponent(`Custom Team Solution Request - ${organizationName}`);
+    const emailSubject = encodeURIComponent(`Custom Team Solution Request: ${organizationName}`);
     const emailBody = encodeURIComponent(
       `Organization Name: ${organizationName}\nContact Name: ${contactName}\nEmail: ${email}\nOrganization Type: ${organizationType}\nTeam Size: ${teamSize}\n\nSpecific Needs & Requirements:\n${specificNeeds}`
     );

@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { APPOINTMENT_COLUMNS, appointmentDateTime } from "@/lib/appointments";
+import { latestEncounter } from "@/lib/doctorEncounters";
 
 export interface DoctorPatient {
   patient_id: string;
@@ -64,8 +65,7 @@ export function useDoctorPatients() {
           cur.last_seen = when;
           cur.last_type = type;
         }
-        if (ids.session && !cur.last_session_id) cur.last_session_id = ids.session;
-        if (ids.appointment && !cur.last_appointment_id) cur.last_appointment_id = ids.appointment;
+        Object.assign(cur, latestEncounter(cur, { when, ...ids }));
         map.set(pid, cur);
       };
       (sessions.data ?? []).forEach((s: any) =>

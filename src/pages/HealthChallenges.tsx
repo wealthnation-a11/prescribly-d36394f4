@@ -215,7 +215,7 @@ const sleepVerdict = (score: number, r: Partial<SleepRow>) => {
     score >= 80 ? "Great night" : score >= 60 ? "Decent night" : score >= 40 ? "Rough night" : "Bad night";
   const detail = bits.length
     ? `Because ${bits.join(", ")}.`
-    : "Consistent timing and few interruptions — keep this routine.";
+    : "Consistent timing and few interruptions, keep this routine.";
   return { headline, detail };
 };
 
@@ -309,7 +309,7 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
     return (
       <EmptyState feature="sleep"
         title="Start your sleep journey"
-        subtitle="Log last night — bedtime, wake up, interruptions and dreams — to see your sleep score and insights."
+        subtitle="Log last night, bedtime, wake up, interruptions and dreams, to see your sleep score and insights."
         ctaLabel="Set up Sleep" onCta={() => setLogOpen(true)} />
     );
   }
@@ -364,8 +364,8 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
         <div className="grid grid-cols-3 gap-3">
           {[
             { v: String(todayRow.awakenings ?? 0), l: "Wake-ups" },
-            { v: DREAMS.find(d => d.k === todayRow.dream_type)?.l ?? "—", l: "Dreams" },
-            { v: MOODS.find(m => m.k === todayRow.mood_on_wake)?.l ?? "—", l: "On waking" },
+            { v: DREAMS.find(d => d.k === todayRow.dream_type)?.l ?? "N/A", l: "Dreams" },
+            { v: MOODS.find(m => m.k === todayRow.mood_on_wake)?.l ?? "N/A", l: "On waking" },
           ].map(s => (
             <Surface key={s.l} className="p-4 text-center">
               <div className="text-white text-[15px]">{s.v}</div>
@@ -443,7 +443,7 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
           </div>
 
           <div className="space-y-2">
-            <Label>How rested (1–5)</Label>
+            <Label>How rested (1 to 5)</Label>
             <div className="flex gap-2">
               {[1, 2, 3, 4, 5].map(n => (
                 <button key={n} type="button" onClick={() => setForm(f => ({ ...f, restfulness: n }))}
@@ -503,7 +503,7 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
         </div>
         <div className="mt-4 text-[12px] leading-relaxed" style={{ color: MUTED }}>
           {badNights === 0
-            ? "No bad nights this week — your routine is working."
+            ? "No bad nights this week, your routine is working."
             : `${badNights} bad night${badNights > 1 ? "s" : ""} this week${badDreams ? `, ${badDreams} with bad dreams` : ""}.`}
         </div>
       </Surface>
@@ -576,7 +576,7 @@ const WaterSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
       if (remaining <= 0) break;
       toMark.push(s); remaining -= s.ml;
     }
-    if (!toMark.length) { toast({ title: "All glasses already logged", description: "Great work — you're on track!" }); return; }
+    if (!toMark.length) { toast({ title: "All glasses already logged", description: "Great work, you're on track!" }); return; }
     const ids = toMark.map(s => s.id);
     const { error } = await supabase.from("hydration_slots")
       .update({ status: "taken", taken_at: new Date().toISOString() }).in("id", ids);
@@ -766,7 +766,7 @@ const StepsSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
       setSessionSteps(0);
       pending.current = 0;
       setTracking(true);
-      toast({ title: "Tracking started", description: "Keep your phone with you — steps save automatically." });
+      toast({ title: "Tracking started", description: "Keep your phone with you, steps save automatically." });
     } else {
       setTracking(false);
       toast({ title: "Tracking stopped", description: `${sessionSteps.toLocaleString()} steps this session` });
@@ -780,7 +780,7 @@ const StepsSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
     return (
       <EmptyState feature="steps"
         title="Start your steps journey"
-        subtitle="Track daily activity, calories burned and distance — set a goal to begin."
+        subtitle="Track daily activity, calories burned and distance, set a goal to begin."
         ctaLabel={adding ? "Setting up…" : "Set up Steps"} onCta={setupSteps} loading={adding} />
     );
   }
@@ -825,7 +825,7 @@ const StepsSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
       </button>
       {tracking && (
         <div className="text-center text-[12px]" style={{ color: MUTED }}>
-          Counting your steps with the motion sensor — saving every few seconds.
+          Counting your steps with the motion sensor, saving every few seconds.
         </div>
       )}
 
@@ -1203,8 +1203,8 @@ type Scores = Record<FeatureKey, number>;
 
 const HealthChallenges: React.FC = () => {
   usePageSEO({
-    title: "Health Challenges - PrescriblyCare",
-    description: "Sleep, water, steps, medication and meditation — all in one wellness hub.",
+    title: "Health Challenges | PrescriblyCare",
+    description: "Sleep, water, steps, medication and meditation, all in one wellness hub.",
     canonicalPath: "/health-challenges",
   });
   const navigate = useNavigate();

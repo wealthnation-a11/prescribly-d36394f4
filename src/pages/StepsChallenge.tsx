@@ -32,7 +32,7 @@ export default function StepsChallenge() {
   const [loading, setLoading] = useState(true);
   const [motionActive, setMotionActive] = useState(false);
 
-  const DAILY_GOAL = 5000; // soft milestone — there is no upper limit; user can keep walking
+  const DAILY_GOAL = 5000; // soft milestone, there is no upper limit; user can keep walking
 
   useEffect(() => {
     if (user) {
@@ -209,8 +209,8 @@ export default function StepsChallenge() {
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Daily Steps — Walk Without Limits</h1>
-            <p className="text-sm text-muted-foreground">Soft milestone: 5,000 steps. There's no upper limit — keep going!</p>
+            <h1 className="text-2xl font-bold text-foreground">Daily Steps, Walk Without Limits</h1>
+            <p className="text-sm text-muted-foreground">Soft milestone: 5,000 steps. There's no upper limit, keep going!</p>
           </div>
         </div>
 

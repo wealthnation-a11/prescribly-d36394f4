@@ -32,3 +32,9 @@
 - [x] Validate generated-question dates, keep symptoms out of system prompts, and remove medical details from logs.
 - [x] Restrict blog publishing, facility visit-code lookup/confirmation, and unpaid consultation queue entry.
 - [x] Deploy affected functions, apply database safeguards, and update only the selected finding statuses.
+
+## Current four-part update
+- [x] Remove dash separators from visible platform copy, preserving calculations, identifiers, and minus controls.
+- [x] Hide the patient dashboard Ambassador banner after enrollment; retain side menu access. Verified with enrollment fixtures and regression tests.
+- [x] Check doctor screens and fix confirmed regressions: patient-record route/date queries, prescription encounter links, remote speaker output, duplicate notification listeners. Doctor record navigation exercised with sample responses; real two-device call remains under 8b.
+- [x] Check admin screens and latest-fix navigation: repaired and deployed appointment handler, added appointment/application paging, serialized payout reservations. Admin navigation exercised with sample responses; real admin list and concurrent payout behavior not exercised.

@@ -306,7 +306,7 @@ export const DoctorAppointments = () => {
                               <Home className="w-3 h-3" />
                               Home Service
                               {(appointment as any).patient_address && (
-                                <span className="text-muted-foreground ml-1">— {(appointment as any).patient_address}</span>
+                                <span className="text-muted-foreground ml-1">, {(appointment as any).patient_address}</span>
                               )}
                             </div>
                           )}

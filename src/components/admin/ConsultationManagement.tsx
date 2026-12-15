@@ -12,7 +12,7 @@ import { CalendarClock, Search, Stethoscope, Video, Phone, MessageSquare, AlertT
 
 const MODE_ICON: Record<string, any> = { video: Video, voice: Phone, chat: MessageSquare };
 
-const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "—");
+const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "N/A");
 const toLocalInput = (iso?: string | null) => {
   if (!iso) return "";
   const d = new Date(iso);

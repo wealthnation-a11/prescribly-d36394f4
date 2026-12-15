@@ -147,7 +147,7 @@ export const DoctorEarnings = () => {
 
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant="secondary" className="bg-gray-100 text-gray-700">
-            Last completed call: {totals.lastDate ? totals.lastDate.toLocaleDateString() : "—"}
+            Last completed call: {totals.lastDate ? totals.lastDate.toLocaleDateString() : "N/A"}
           </Badge>
           <Badge variant="outline" className="border-teal-300 text-teal-600">
             Estimated unpaid: {formatNGN(totals.doctor)}

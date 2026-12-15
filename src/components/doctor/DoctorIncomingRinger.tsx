@@ -62,7 +62,7 @@ export function DoctorIncomingRinger() {
       .then(({ data }) => (data ?? []).forEach((r) => consider(r as Waiting)));
 
     const ch = supabase
-      .channel(`doctor-ringer-${user.id}-${Date.now()}`)
+      .channel(`doctor-ringer-${user.id}-${crypto.randomUUID()}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "consultation_sessions" }, (p) =>
         consider(p.new as Waiting),
       )

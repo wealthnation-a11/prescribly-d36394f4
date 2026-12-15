@@ -195,7 +195,7 @@ export const DoctorRegister = () => {
                 Thank you, Dr. {formData.fullName.split(' ')[0]}. Our team is reviewing your application.
               </p>
               <div className="bg-secondary rounded-xl p-5 mb-6 text-left space-y-2">
-                <p className="text-sm text-muted-foreground flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> Review within 24–48 hours</p>
+                <p className="text-sm text-muted-foreground flex items-center gap-2"><Clock className="w-4 h-4 text-primary" /> Review within 24 to 48 hours</p>
                 <p className="text-sm text-muted-foreground flex items-center gap-2"><ShieldCheck className="w-4 h-4 text-primary" /> Email notification on approval</p>
               </div>
               <Button onClick={() => navigate('/login')} className="w-full bg-gradient-to-r from-primary to-accent hover:opacity-90 text-primary-foreground" size="lg">

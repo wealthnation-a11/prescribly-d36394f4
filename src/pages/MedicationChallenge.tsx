@@ -26,7 +26,7 @@ const todayAt = (hhmm: string) => {
 };
 
 export default function MedicationChallenge() {
-  usePageSEO({ title: "Medication Tracker - PrescriblyCare", description: "Drug reminders, alarms and daily medication score.", canonicalPath: "/health-challenges/medication" });
+  usePageSEO({ title: "Medication Tracker | PrescriblyCare", description: "Drug reminders, alarms and daily medication score.", canonicalPath: "/health-challenges/medication" });
   const { user } = useAuth();
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [doses, setDoses] = useState<Dose[]>([]);
@@ -78,7 +78,7 @@ export default function MedicationChallenge() {
       scheduleAlarm(`med:${r.id}`, fire, () => {
         playAlarmChime(10);
         showNotification(`💊 Time to take ${r.drug_name}`, `${r.dosage ?? "Dose"} • ${r.remind_at.slice(0,5)}`);
-        toast({ title: `💊 Take ${r.drug_name}`, description: `${r.dosage ?? ""} — tap "Taken" once swallowed.` });
+        toast({ title: `💊 Take ${r.drug_name}`, description: `${r.dosage ?? ""}, tap "Taken" once swallowed.` });
       });
     });
     return () => reminders.forEach(r => { cancelAlarm(`med:${r.id}`); cancelBackgroundNotification(`med:${user?.id}:${r.id}`); });
@@ -180,7 +180,7 @@ export default function MedicationChallenge() {
           <CardHeader><CardTitle className="text-base">Active reminders</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {loading ? <p className="text-sm text-muted-foreground">Loading…</p> :
-             reminders.length === 0 ? <p className="text-sm text-muted-foreground">No reminders yet — add your first medication above.</p> :
+             reminders.length === 0 ? <p className="text-sm text-muted-foreground">No reminders yet, add your first medication above.</p> :
              reminders.map(r => {
               const dose = doses.find(d => d.reminder_id === r.id);
               return (
