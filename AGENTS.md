@@ -36,7 +36,7 @@
 - Patient dashboard access is resolved by PatientRoute/ProtectedRoute; do not add a second asynchronous role gate inside UserDashboard. Why: repeated lookups flash false access denial and remount the dashboard during sign-in.
 - Doctor selection on patient sign-in links directly to the dedicated doctor login page; keep doctor authentication there. Why: avoids duplicate forms and a second portal-selection step.
 - A failed dashboard figures lookup is retried via `src/lib/retry.ts`, then shown in its own cards, never replacing the page. Why: a brief connection drop must not lock a patient out of every other feature.
-- Appointments start `pending` and unpaid, `guard_consultation_status` stamps consultation times, medication approvals need an approved doctor, and couriers finish a delivery only via `confirm_delivery` with the customer's code. Why: these must not be self-awarded.
+- Appointments start `pending` and unpaid, `guard_consultation_status` stamps consultation times, medication approvals need an approved doctor, and a delivery finishes only via `confirm_delivery` with the customer's code. Why: these must not be self-awarded.
 - Symptom and diagnosis edge functions verify a signed-in caller before any privileged read; internal calls pass the service credential. Why: the medical catalogue is not public.
 - Phone alerts are `scheduled_push` rows sent only by the scheduler-called `push-dispatch`; queue them via `src/lib/pushAlerts.ts`, and notifications, broadcasts and appointments via `queue_push_for_*` triggers. Why: alerts arrive with the app closed, only to their owner.
 - Steps are counted by `src/lib/stepDetector.ts`; `MeditationPlayer` saves real minutes sat. Why: in-hand walking counts, unsat minutes do not.

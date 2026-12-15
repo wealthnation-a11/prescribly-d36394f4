@@ -162,6 +162,13 @@
       "when": 1797346235722,
       "tag": "0022_paid_chat_patient_presence_delivery_codes_verified_partners_payout_review",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797348146283,
+      "tag": "0023_partner_sharing_scopes_delivery_code_for_pharmacies_approved_doctor_availability",
+      "breakpoints": true
     }
   ]
 }

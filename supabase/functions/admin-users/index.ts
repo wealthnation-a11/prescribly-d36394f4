@@ -159,8 +159,6 @@ serve(async (req) => {
 
     } else if (action === 'grant-full-access' && userId) {
       // Grant full access (legacy status) to user
-      console.log('Granting full access to user:', userId);
-      
       const uuidSchema = z.string().uuid();
       const validation = uuidSchema.safeParse(userId);
       if (!validation.success) {
@@ -175,12 +173,10 @@ serve(async (req) => {
         .from('profiles')
         .update({ is_legacy: true })
         .eq('user_id', userId)
-        .select();
-
-      console.log('Update result:', { updateData, error });
+        .select('user_id');
 
       if (error) {
-        console.error('Error granting full access:', error);
+        console.error('Error granting full access:', error.message);
         throw error;
       }
 

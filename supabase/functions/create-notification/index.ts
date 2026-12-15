@@ -22,6 +22,19 @@ async function getCaller(req: Request): Promise<{ userId: string | null; isServi
   return { userId: data?.user?.id ?? null, isService: false };
 }
 
+// A doctor writing to a patient may only send these fixed notices; the wording
+// is set here so a caller cannot put their own text on someone else's phone.
+const DOCTOR_NOTICES: Record<string, { title: string; message: string }> = {
+  prescription_approved: {
+    title: 'Prescription Approved',
+    message: 'A doctor has approved your medication recommendations. Open PrescriblyCare to see the details.',
+  },
+  prescription_rejected: {
+    title: 'Prescription Update',
+    message: 'A doctor has reviewed your medication recommendations. Open PrescriblyCare to see the details.',
+  },
+};
+
 const requestSchema = z.object({
   type: z.string().min(1).max(100),
   title: z.string().min(1).max(500),
@@ -56,7 +69,8 @@ serve(async (req) => {
       );
     }
 
-    const { type, title, message, data, diagnosis_session_id } = validation.data;
+    const { type, diagnosis_session_id } = validation.data;
+    let { title, message, data } = validation.data;
 
     // Platform services may notify anyone. Other callers may notify themselves;
     // doctors need an established care relationship to notify another patient.
@@ -82,6 +96,16 @@ serve(async (req) => {
             { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           );
         }
+        const notice = DOCTOR_NOTICES[type];
+        if (!notice) {
+          return new Response(
+            JSON.stringify({ error: 'Forbidden: this notice cannot be sent to a patient' }),
+            { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        title = notice.title;
+        message = notice.message;
+        data = {};
         targetUserId = validation.data.user_id;
       } else {
         return new Response(

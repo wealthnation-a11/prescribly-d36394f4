@@ -4558,7 +4558,9 @@ export type Database = {
         Returns: boolean
       }
       can_send_message: { Args: { _receiver: string }; Returns: boolean }
-      can_view_women_data: { Args: { _owner: string }; Returns: boolean }
+      can_view_women_data:
+        | { Args: { _owner: string }; Returns: boolean }
+        | { Args: { _owner: string; _scope: string }; Returns: boolean }
       claim_due_pushes: {
         Args: { p_limit?: number }
         Returns: {
