@@ -14,6 +14,7 @@ import { Plus, Edit, Trash2, Eye, Calendar, Tag } from "lucide-react";
 import { format } from "date-fns";
 import { RichTextEditor } from "@/components/ui/rich-text-editor";
 import DOMPurify from "dompurify";
+import AiBlogWriter, { type AiBlogDraft } from "./AiBlogWriter";
 
 interface BlogPost {
   id: string;
@@ -227,6 +228,12 @@ const BlogManagement = () => {
     setIsDialogOpen(true);
   };
 
+  const handleAiDraft = (draft: AiBlogDraft) => {
+    setEditingPost(null);
+    setFormData({ ...draft, cover_image_file: null, published: false });
+    setIsDialogOpen(true);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -250,11 +257,13 @@ const BlogManagement = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-2xl font-bold">Blog Management</h2>
-          <p className="text-sm text-muted-foreground">Create and manage blog posts</p>
+          <p className="text-sm text-muted-foreground">Write posts yourself or let the AI research and write them</p>
         </div>
+        <div className="flex flex-wrap justify-end gap-2">
+        <AiBlogWriter onDraftReady={handleAiDraft} />
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => resetForm()}>
@@ -423,6 +432,7 @@ const BlogManagement = () => {
             </form>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       <div className="grid gap-4">

@@ -2,12 +2,12 @@ import { Logo } from "@/components/Logo";
 import { useParams, Link } from "react-router-dom";
 import { usePageSEO } from "@/hooks/usePageSEO";
 import { Button } from "@/components/ui/button";
-import { ChevronLeft, Calendar, Share2, Facebook, Twitter, Linkedin, Copy } from "lucide-react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { ChevronLeft, Calendar, Clock, Share2, Facebook, Twitter, Linkedin, Copy } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +15,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import BlogComments from "@/components/blog/BlogComments";
+import BlogEngagement from "@/components/blog/BlogEngagement";
+import JoinPrescriblyCta from "@/components/blog/JoinPrescriblyCta";
+import { readingMinutes, splitArticleForJoinBlock } from "@/lib/blogArticle";
 import { Helmet } from "react-helmet";
 import DOMPurify from "dompurify";
 
@@ -39,12 +42,11 @@ interface BlogPost {
 
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
-  const [hasIncrementedView, setHasIncrementedView] = useState(false);
+  const countedPost = useRef<string | null>(null);
 
   const { data: post, isLoading, error } = useQuery({
     queryKey: ["blog-post", slug],
     queryFn: async () => {
-      console.log('Fetching blog post with slug:', slug);
       const { data, error } = await supabase
         .from("blog_posts")
         .select("*")
@@ -52,34 +54,21 @@ export default function BlogPost() {
         .eq("published", true)
         .single();
       
-      if (error) {
-        console.error('Error fetching blog post:', error);
-        throw error;
-      }
-      
-      console.log('Blog post data:', data);
+      if (error) throw error;
       return data as BlogPost;
     },
     enabled: !!slug,
   });
 
-  // Increment view count
-  useMutation({
-    mutationFn: async () => {
-      if (!post?.id || hasIncrementedView) return;
-      
-      const { error } = await supabase
-        .from("blog_posts")
-        .update({ views: (post.views || 0) + 1 })
-        .eq("id", post.id);
-      
-      if (error) throw error;
-      setHasIncrementedView(true);
-    },
-    onSuccess: () => {
-      // Silent success
-    },
-  }).mutate();
+  // Count one view each time a published post is opened
+  useEffect(() => {
+    if (!post?.id || countedPost.current === post.id) return;
+    countedPost.current = post.id;
+    void supabase.rpc("record_blog_post_view", { _post_id: post.id });
+  }, [post?.id]);
+
+  const safeContent = useMemo(() => (post?.content ? DOMPurify.sanitize(post.content) : ""), [post?.content]);
+  const [contentBeforeJoin, contentAfterJoin] = useMemo(() => splitArticleForJoinBlock(safeContent), [safeContent]);
 
   usePageSEO({
     title: post ? `${post.title} | PrescriblyCare Blog` : "Blog Post | PrescriblyCare",
@@ -102,7 +91,7 @@ export default function BlogPost() {
     }
   }, [post]);
 
-  const shareUrl = typeof window !== "undefined" ? window.location.href : "";
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/blog/${slug}` : "";
   const shareTitle = post?.title || "";
 
   const handleShareTwitter = () => {
@@ -145,7 +134,6 @@ export default function BlogPost() {
   }
 
   if (error) {
-    console.error('Blog post error:', error);
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
@@ -185,6 +173,21 @@ export default function BlogPost() {
         <meta name="twitter:title" content={post.title} />
         <meta name="twitter:description" content={post.meta_description || post.excerpt || ""} />
         <meta name="twitter:image" content={post.og_image || post.cover_image || ""} />
+        {post.published_at && <meta property="article:published_time" content={post.published_at} />}
+        {post.tags?.map((tag) => <meta key={tag} property="article:tag" content={tag} />)}
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            headline: post.title,
+            description: post.meta_description || post.excerpt || undefined,
+            image: post.og_image || post.cover_image || undefined,
+            datePublished: post.published_at || post.created_at,
+            keywords: post.meta_keywords?.join(", ") || undefined,
+            mainEntityOfPage: shareUrl,
+            publisher: { "@type": "Organization", name: "PrescriblyCare" },
+          })}
+        </script>
       </Helmet>
       <div className="min-h-screen bg-background">
         <header className="bg-secondary/30 border-b border-border/50">
@@ -199,10 +202,14 @@ export default function BlogPost() {
           <div className="flex justify-between items-start">
             <div className="flex-1">
               <h1 className="text-4xl font-bold text-foreground mb-4">{post.title}</h1>
-              <div className="flex items-center gap-6 text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4" />
                   <span>{post.published_at ? format(new Date(post.published_at), "MMMM dd, yyyy") : ""}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4" />
+                  <span>{readingMinutes(safeContent)} min read</span>
                 </div>
                 {post.category && (
                   <span className="px-3 py-1 bg-primary/10 rounded-full text-sm">{post.category}</span>
@@ -244,16 +251,24 @@ export default function BlogPost() {
             <img 
               src={post.cover_image} 
               alt={post.title} 
-              className="w-full h-96 object-cover rounded-lg mb-8" 
-              loading="lazy"
+              className="w-full max-h-[28rem] object-cover rounded-lg mb-8"
             />
           )}
           
           {post.content && (
-            <div 
-              className="prose prose-lg max-w-none dark:prose-invert prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-a:text-primary prose-ul:text-foreground prose-ol:text-foreground prose-li:text-foreground"
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(post.content) }}
-            />
+            <>
+              <div
+                className="prose prose-lg max-w-none dark:prose-invert prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-a:text-primary prose-ul:text-foreground prose-ol:text-foreground prose-li:text-foreground prose-img:rounded-xl prose-img:w-full"
+                dangerouslySetInnerHTML={{ __html: contentBeforeJoin }}
+              />
+              <JoinPrescriblyCta />
+              {contentAfterJoin && (
+                <div
+                  className="prose prose-lg max-w-none dark:prose-invert prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-a:text-primary prose-ul:text-foreground prose-ol:text-foreground prose-li:text-foreground prose-img:rounded-xl prose-img:w-full"
+                  dangerouslySetInnerHTML={{ __html: contentAfterJoin }}
+                />
+              )}
+            </>
           )}
 
           {!post.content && (
@@ -270,39 +285,12 @@ export default function BlogPost() {
             </div>
           )}
 
-          <div className="mt-12 pt-8 border-t border-border">
+          <div className="mt-12 pt-8 border-t border-border space-y-6">
+            <BlogEngagement postId={post.id} title={post.title} url={shareUrl} />
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <Button variant="outline" asChild>
-                  <Link to="/blog">More Articles</Link>
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline">
-                      <Share2 className="h-4 w-4 mr-2" />
-                      Share
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent>
-                    <DropdownMenuItem onClick={handleShareTwitter}>
-                      <Twitter className="h-4 w-4 mr-2" />
-                      Twitter
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleShareFacebook}>
-                      <Facebook className="h-4 w-4 mr-2" />
-                      Facebook
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleShareLinkedIn}>
-                      <Linkedin className="h-4 w-4 mr-2" />
-                      LinkedIn
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={handleCopyLink}>
-                      <Copy className="h-4 w-4 mr-2" />
-                      Copy link
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+              <Button variant="outline" asChild>
+                <Link to="/blog">More Articles</Link>
+              </Button>
               <p className="text-sm text-muted-foreground">{post.views} views</p>
             </div>
           </div>

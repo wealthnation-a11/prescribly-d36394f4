@@ -9,13 +9,13 @@ import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { MessageSquare } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface BlogComment {
   id: string;
   post_id: string;
-  user_id: string | null;
   author_name: string;
-  author_email: string;
   content: string;
   approved: boolean;
   created_at: string;
@@ -27,8 +27,11 @@ interface BlogCommentsProps {
 
 export default function BlogComments({ postId }: BlogCommentsProps) {
   const queryClient = useQueryClient();
-  const [authorName, setAuthorName] = useState("");
-  const [authorEmail, setAuthorEmail] = useState("");
+  const { user, userProfile } = useAuth();
+  const profileName = [userProfile?.first_name, userProfile?.last_name].filter(Boolean).join(" ");
+  const [typedName, setTypedName] = useState<string | null>(null);
+  const authorName = typedName ?? profileName;
+  const setAuthorName = (name: string) => setTypedName(name);
   const [content, setContent] = useState("");
 
   const { data: comments, isLoading } = useQuery({
@@ -47,41 +50,40 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
   });
 
   const createCommentMutation = useMutation({
-    mutationFn: async (commentData: { author_name: string; author_email: string; content: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      
+    mutationFn: async (commentData: { author_name: string; content: string }) => {
+      if (!user?.email) throw new Error("Please sign in to comment.");
+
       const { error } = await supabase.from("blog_comments").insert({
         post_id: postId,
-        user_id: user?.id || null,
         author_name: commentData.author_name,
-        author_email: commentData.author_email,
+        author_email: user.email,
         content: commentData.content,
         approved: false,
       });
-      
+
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["blog-comments", postId] });
       toast.success("Comment submitted! It will appear after moderation.");
-      setAuthorName("");
-      setAuthorEmail("");
       setContent("");
     },
     onError: (error) => {
-      toast.error(`Failed to submit comment: ${error.message}`);
+      toast.error(error.message === "Please sign in to comment." ? error.message : "We could not send your comment. Please try again.");
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!authorName || !authorEmail || !content) {
-      toast.error("Please fill in all fields");
+    const name = authorName.trim();
+    const text = content.trim();
+    if (!name || !text) {
+      toast.error("Please add your name and a comment");
       return;
     }
-    
-    createCommentMutation.mutate({ author_name: authorName, author_email: authorEmail, content });
+
+    createCommentMutation.mutate({ author_name: name, content: text });
   };
 
   return (
@@ -92,54 +94,55 @@ export default function BlogComments({ postId }: BlogCommentsProps) {
           Comments ({comments?.length || 0})
         </h2>
 
-        <Card className="mb-8">
-          <CardContent className="pt-6">
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+        {!user ? (
+          <Card className="mb-8">
+            <CardContent className="pt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-foreground">Sign in to join the conversation.</p>
+              <div className="flex gap-2">
+                <Button asChild><Link to="/login">Sign in</Link></Button>
+                <Button variant="outline" asChild><Link to="/register">Create an account</Link></Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <Card className="mb-8">
+            <CardContent className="pt-6">
+              <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <Label htmlFor="author_name">Name *</Label>
+                  <Label htmlFor="author_name">Name shown with your comment</Label>
                   <Input
                     id="author_name"
                     value={authorName}
                     onChange={(e) => setAuthorName(e.target.value)}
                     required
+                    maxLength={80}
                     placeholder="Your name"
                   />
                 </div>
+
                 <div>
-                  <Label htmlFor="author_email">Email *</Label>
-                  <Input
-                    id="author_email"
-                    type="email"
-                    value={authorEmail}
-                    onChange={(e) => setAuthorEmail(e.target.value)}
+                  <Label htmlFor="content">Comment</Label>
+                  <Textarea
+                    id="content"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
                     required
-                    placeholder="your@email.com"
+                    maxLength={2000}
+                    rows={4}
+                    placeholder="Share your thoughts..."
                   />
                 </div>
-              </div>
-              
-              <div>
-                <Label htmlFor="content">Comment *</Label>
-                <Textarea
-                  id="content"
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  required
-                  rows={4}
-                  placeholder="Share your thoughts..."
-                />
-              </div>
 
-              <Button type="submit" disabled={createCommentMutation.isPending}>
-                {createCommentMutation.isPending ? "Submitting..." : "Post Comment"}
-              </Button>
-              <p className="text-sm text-muted-foreground">
-                Your comment will be reviewed before being published.
-              </p>
-            </form>
-          </CardContent>
-        </Card>
+                <Button type="submit" disabled={createCommentMutation.isPending}>
+                  {createCommentMutation.isPending ? "Sending..." : "Post Comment"}
+                </Button>
+                <p className="text-sm text-muted-foreground">
+                  Your comment will be reviewed before it appears.
+                </p>
+              </form>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <div className="space-y-4">

@@ -16,6 +16,7 @@ import { SubscriptionGuard } from "./components/SubscriptionGuard";
 import { FacilityRoute } from "./components/FacilityRoute";
 import { PharmacyRoute } from "./components/PharmacyRoute";
 import { LogisticsRoute } from "./components/LogisticsRoute";
+import { LaboratoryRoute } from "./components/LaboratoryRoute";
 import { RealtimeNotifications } from "./components/RealtimeNotifications";
 import AIChatBubble from "./components/AIChatBubble";
 import BroadcastPopup from "./components/BroadcastPopup";
@@ -122,6 +123,8 @@ const PharmacyPortal = lazy(() => import("./pages/pharmacy/PharmacyPortal"));
 const PharmacyDashboard = lazy(() => import("./pages/pharmacy/PharmacyDashboard"));
 const LogisticsPortal = lazy(() => import("./pages/logistics/LogisticsPortal"));
 const LogisticsDashboard = lazy(() => import("./pages/logistics/LogisticsDashboard"));
+const LaboratoryPortal = lazy(() => import("./pages/laboratory/LaboratoryPortal"));
+const LaboratoryDashboard = lazy(() => import("./pages/laboratory/LaboratoryDashboard"));
 const ScanResults = lazy(() => import("./pages/scan/ScanResults"));
 const ScanResultDetail = lazy(() => import("./pages/scan/ScanResultDetail"));
 const FacilityDashboard = lazy(() => import("./pages/facility/FacilityDashboard"));
@@ -227,6 +230,8 @@ const App = () => (
                     <Route path="/logistics" element={<Navigate to="/logistics-portal" replace />} />
                     <Route path="/logistics-portal" element={<LogisticsPortal />} />
                     <Route path="/logistics-dashboard" element={<LogisticsRoute><LogisticsDashboard /></LogisticsRoute>} />
+                    <Route path="/laboratory-portal" element={<LaboratoryPortal />} />
+                    <Route path="/laboratory-dashboard" element={<LaboratoryRoute><LaboratoryDashboard /></LaboratoryRoute>} />
                     <Route path="/pharmacy-dashboard" element={<PharmacyRoute><PharmacyDashboard /></PharmacyRoute>} />
                     <Route path="/facility-dashboard" element={<FacilityRoute><FacilityDashboard /></FacilityRoute>} />
                     <Route path="/facility-dashboard/verify" element={<FacilityRoute><FacilityCodeVerification /></FacilityRoute>} />

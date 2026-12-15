@@ -11,7 +11,7 @@
 - Ambassador enrolment, referral linking and payout requests go only through their database functions; referral credit comes from the consultation-completed trigger. Why: clients must not write earnings or bypass the withdrawal rules.
 - Rules the owner cares about live in small pure modules under `src/lib/` with a Vitest test beside them (Vitest 2 for Vite 5). Why: rules stay checkable without the backend.
 - Edge functions decide admin rights from `user_roles`, never `profiles.role`. Why: removing an admin must take effect at once.
-- Approval, verification, free-access, consultation status, order totals and order progress are enforced by `guard_*` database triggers; app code never sets them for non-admins. Why: the browser cannot be trusted with them.
+- Approval (laboratories included), verification, free-access, consultation status, order totals and order progress are enforced by `guard_*` database triggers; app code never sets them for non-admins. Why: the browser cannot be trusted with them.
 - Payment confirmation looks up the provider only by a reference the server issued to that caller (`tx_ref`), never by a caller-supplied transaction id. Why: callers must not probe other people's payments.
 - The assistant chat (`ai-chatbot`) receives only the new question; history lives in `ai_chat_messages`, written by the server. Why: callers must not author assistant turns.
 - Secret Chats tables are readable only while `secret_chats_unlocked()` is true (set by `verify_secret_pin`). Why: the PIN must hold even against direct data requests.
@@ -25,3 +25,5 @@
 - Serialize ambassador payout reservations with an enrollment-row lock before balance checks. Why: simultaneous requests must not overdraw earnings.
 
 - Give each row-change listener a UUID-suffixed topic, including notification bells. Why: simultaneous mounts must not reuse an already subscribed channel.
+- Blog AI runs only in the admin-checked `blog-ai-writer` function, one job per call (topics, article, one image), answering as newline-delimited JSON through `src/lib/blogAi.ts`. Why: long generations outlast a single buffered request, and AI spend must stay behind the admin check.
+- Blog likes and view counts change only through their database functions; article assembly, join-block placement and join roles live in `src/lib/blogArticle.ts`. Why: readers must not write counters, and the post rules stay testable.

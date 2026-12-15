@@ -6,6 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/Logo";
 import {
+  FlaskConical,
   BarChart3,
   Users,
   UserCog,
@@ -77,6 +78,7 @@ const navGroups: NavGroup[] = [
       { id: "doctors", label: "Doctors", icon: Stethoscope, color: "text-cyan-500" },
       { id: "pharmacies", label: "Pharmacies", icon: Package, color: "text-green-500" },
       { id: "logistics", label: "Logistics", icon: Truck, color: "text-amber-600" },
+      { id: "laboratories", label: "Laboratories", icon: FlaskConical, color: "text-sky-600" },
       { id: "lab-scans", label: "Lab Scans", icon: Truck, color: "text-sky-600" },
     ],
   },

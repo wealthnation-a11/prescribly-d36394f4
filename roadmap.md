@@ -38,3 +38,9 @@
 - [x] Hide the patient dashboard Ambassador banner after enrollment; retain side menu access. Verified with enrollment fixtures and regression tests.
 - [x] Check doctor screens and fix confirmed regressions: patient-record route/date queries, prescription encounter links, remote speaker output, duplicate notification listeners. Doctor record navigation exercised with sample responses; real two-device call remains under 8b.
 - [x] Check admin screens and latest-fix navigation: repaired and deployed appointment handler, added appointment/application paging, serialized payout reservations. Admin navigation exercised with sample responses; real admin list and concurrent payout behavior not exercised.
+
+## Landing partners and AI blog (15 Dec)
+- [x] Laboratory moved from its own landing section into the partner cards and the For Partners footer list.
+- [x] Admin AI blog writer: 3 researched topics, generated long post with pictures, review and publish.
+- [x] Blog post page: likes, share buttons, comments, Join PrescriblyCare block with six buttons, search details.
+- [x] Laboratory partners have their own sign-up page, dashboard and admin approval; landing, footer and blog Join buttons open it. Sending a doctor's test request to a chosen laboratory is not built.

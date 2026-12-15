@@ -25,6 +25,7 @@ import PharmacyManagement from "@/components/admin/PharmacyManagement";
 import PatientHealthRecords from "@/components/admin/PatientHealthRecords";
 import ConsultationManagement from "@/components/admin/ConsultationManagement";
 import LogisticsManagement from "@/components/admin/LogisticsManagement";
+import LaboratoryManagement from "@/components/admin/LaboratoryManagement";
 import LabScanOversight from "@/components/admin/LabScanOversight";
 import AmbassadorPayouts from "@/components/admin/AmbassadorPayouts";
 import { useQuery } from "@tanstack/react-query";
@@ -329,6 +330,21 @@ const AdminDashboard = () => {
           </CardHeader>
           <CardContent className="pt-6">
             <LogisticsManagement />
+          </CardContent>
+        </Card>
+      );
+    case "laboratories":
+      return (
+        <Card className="border-border/50 shadow-sm">
+          <CardHeader className="border-b border-border/30 bg-muted/30">
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="h-5 w-5 text-sky-600" />
+              Laboratory Partners
+            </CardTitle>
+            <CardDescription>Review laboratory applications, approve, suspend or reactivate them</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-6">
+            <LaboratoryManagement />
           </CardContent>
         </Card>
       );

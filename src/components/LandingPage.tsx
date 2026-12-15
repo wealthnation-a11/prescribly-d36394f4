@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Heart, Stethoscope, Bot, Globe, MessageSquare, Check, Linkedin, Instagram, Twitter, HelpCircle, Shield, Lock, FileText, Users, Truck, Building2, FlaskConical, Microscope, ScanLine, ClipboardCheck } from "lucide-react";
+import { Heart, Stethoscope, Bot, Globe, MessageSquare, Check, Linkedin, Instagram, Twitter, HelpCircle, Shield, Lock, FileText, Users, Truck, Building2, FlaskConical } from "lucide-react";
 import { NearbyHospitals } from "./landing/NearbyHospitals";
 import { FeatureCard } from "./FeatureCard";
 import { TestimonialCard } from "./TestimonialCard";
@@ -374,47 +374,6 @@ export const LandingPage = () => {
         </div>
       </section>
 
-      {/* Laboratory Section */}
-      <section id="laboratory" className="py-12 sm:py-16 lg:py-20">
-        <div className="container mx-auto px-4 sm:px-6">
-          <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
-            <div>
-              <Badge variant="secondary" className="mb-3"><FlaskConical className="mr-1.5 h-3.5 w-3.5" /> Laboratory</Badge>
-              <h2 className="text-3xl sm:text-4xl font-bold text-foreground">Lab tests and results, without the confusion</h2>
-              <p className="mt-3 text-base sm:text-lg text-muted-foreground">
-                Ask a doctor for the right test, follow it from sample to result, and get your lab report explained in plain language.
-              </p>
-              <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                <Button variant="cta" size="lg" onClick={() => navigate(user ? "/lab" : "/login")}>
-                  {user ? "Open Laboratory" : "Sign In to Open Laboratory"}
-                </Button>
-                {!user && (
-                  <Button variant="outline" size="lg" onClick={() => navigate("/register")}>Create an account</Button>
-                )}
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {[
-                { Icon: Microscope, title: "Guide to common tests", text: "Learn what blood, urine, hormone and heart tests are for, and how to prepare." },
-                { Icon: ClipboardCheck, title: "Track every test", text: "See each step from doctor's request to sample taken, processing and result ready." },
-                { Icon: ScanLine, title: "Result checker", text: "Upload a photo or PDF of your lab report and get a clear explanation of the values." },
-                { Icon: Stethoscope, title: "Doctor follow-up", text: "Share the result with a licensed doctor and get advice on the next step." },
-              ].map(({ Icon, title, text }) => (
-                <Card key={title} className="border-border/60">
-                  <CardContent className="p-5">
-                    <div className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-primary/10 text-primary">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <h3 className="font-semibold text-foreground">{title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Testimonials Section */}
       <section className="py-12 sm:py-16 lg:py-20 bg-secondary/30">
         <div className="container mx-auto px-4 sm:px-6">
@@ -708,11 +667,11 @@ export const LandingPage = () => {
               Partner with PrescriblyCare
             </h2>
             <p className="text-base sm:text-lg text-muted-foreground max-w-3xl mx-auto">
-               Doctors, hospitals, pharmacies and logistics companies work together on PrescriblyCare. Registration is free. Apply, get verified and manage your services from one place.
+               Doctors, hospitals, laboratories, pharmacies and logistics companies work together on PrescriblyCare. Registration is free. Apply, get verified and manage your services from one place.
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl mx-auto">
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6 max-w-7xl mx-auto">
             <Card className="card-gradient border-0 medical-shadow hover-lift">
               <CardHeader>
                 <Stethoscope className="w-8 h-8 text-primary mb-2" />
@@ -776,6 +735,22 @@ export const LandingPage = () => {
                 </Button>
               </CardContent>
             </Card>
+
+            <Card className="card-gradient border-0 medical-shadow hover-lift">
+              <CardHeader>
+                <FlaskConical className="w-8 h-8 text-primary mb-2" />
+                <CardTitle className="text-xl">Laboratories</CardTitle>
+                <CardDescription>Join the PrescriblyCare diagnostics network.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm text-muted-foreground">
+                <p>· List your laboratory and the tests you offer</p>
+                <p>· Get verified by the PrescriblyCare team</p>
+                <p>· Manage your details from a lab dashboard</p>
+                <Button variant="medical" className="w-full mt-4" asChild>
+                  <Link to="/laboratory-portal">Register your Laboratory</Link>
+                </Button>
+              </CardContent>
+            </Card>
           </div>
 
           <p className="text-center text-sm text-muted-foreground mt-8">
@@ -787,6 +762,8 @@ export const LandingPage = () => {
             <Link to="/facility-login" className="text-primary hover:underline font-medium">Hospital login</Link>
             {" · "}
             <Link to="/logistics-portal" className="text-primary hover:underline font-medium">Logistics login</Link>
+            {" · "}
+            <Link to="/laboratory-portal" className="text-primary hover:underline font-medium">Laboratory login</Link>
           </p>
         </div>
       </section>
@@ -1008,7 +985,6 @@ export const LandingPage = () => {
               <h4 className="font-semibold text-background text-sm sm:text-base">Company</h4>
               <ul className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-background/80 list-disc list-inside">
                 <li><Link to="/about" className="hover:underline">About</Link></li>
-                <li><Link to="/lab" className="hover:underline">Laboratory</Link></li>
                 <li><Link to="/blog" className="hover:underline">Blog</Link></li>
                 <li><Link to="/press" className="hover:underline">Press</Link></li>
                 <li><Link to="/careers" className="hover:underline">Careers</Link></li>
@@ -1021,6 +997,7 @@ export const LandingPage = () => {
                 <li><Link to="/pharmacy-portal" className="hover:underline">Register your Pharmacy</Link></li>
                 <li><Link to="/hospital" className="hover:underline">Hospital &amp; Clinic Portal</Link></li>
                 <li><Link to="/logistics-portal" className="hover:underline">Logistics Portal</Link></li>
+                <li><Link to="/laboratory-portal" className="hover:underline">Laboratory Portal</Link></li>
               </ul>
             </div>
             <div className="space-y-3 sm:space-y-4">

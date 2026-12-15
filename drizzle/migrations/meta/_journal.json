@@ -92,6 +92,27 @@
       "when": 1797335428258,
       "tag": "0012_serialize_ambassador_withdrawals_and_admin_appointment_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797336602892,
+      "tag": "0013_blog_likes_views_and_comment_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797336836669,
+      "tag": "0014_blog_likes_tighten_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797336940963,
+      "tag": "0015_create_laboratories",
+      "breakpoints": true
     }
   ]
 }

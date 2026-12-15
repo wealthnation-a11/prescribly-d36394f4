@@ -355,6 +355,36 @@ export type Database = {
           },
         ]
       }
+      blog_post_likes: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blog_post_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "blog_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       blog_posts: {
         Row: {
           author_id: string
@@ -2029,6 +2059,73 @@ export type Database = {
           session_id?: string | null
           status?: string
           test_name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      laboratories: {
+        Row: {
+          address: string | null
+          admin_notes: string | null
+          city: string | null
+          contact_person: string | null
+          created_at: string
+          description: string | null
+          email: string | null
+          home_collection: boolean
+          id: string
+          is_active: boolean
+          name: string
+          opening_hours: string | null
+          owner_user_id: string
+          phone: string | null
+          registration_number: string | null
+          state: string | null
+          status: string
+          tests_offered: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          admin_notes?: string | null
+          city?: string | null
+          contact_person?: string | null
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          home_collection?: boolean
+          id?: string
+          is_active?: boolean
+          name: string
+          opening_hours?: string | null
+          owner_user_id: string
+          phone?: string | null
+          registration_number?: string | null
+          state?: string | null
+          status?: string
+          tests_offered?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          admin_notes?: string | null
+          city?: string | null
+          contact_person?: string | null
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          home_collection?: boolean
+          id?: string
+          is_active?: boolean
+          name?: string
+          opening_hours?: string | null
+          owner_user_id?: string
+          phone?: string | null
+          registration_number?: string | null
+          state?: string | null
+          status?: string
+          tests_offered?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -4434,6 +4531,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      get_blog_post_engagement: { Args: { _post_id: string }; Returns: Json }
       get_daily_questions_for_user: {
         Args: { user_uuid: string }
         Returns: {
@@ -4487,6 +4585,7 @@ export type Database = {
       }
       my_pharmacy_id: { Args: Record<PropertyKey, never>; Returns: string }
       pharmacy_serves_patient: { Args: { _patient: string }; Returns: boolean }
+      record_blog_post_view: { Args: { _post_id: string }; Returns: undefined }
       refresh_daily_challenges: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4544,6 +4643,7 @@ export type Database = {
         Args: { _a: string; _b: string }
         Returns: boolean
       }
+      toggle_blog_post_like: { Args: { _post_id: string }; Returns: Json }
       update_user_points: {
         Args: { points_to_add: number; user_uuid: string }
         Returns: undefined
