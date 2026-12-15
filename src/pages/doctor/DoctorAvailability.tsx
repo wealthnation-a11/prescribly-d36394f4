@@ -1,3 +1,4 @@
+import { dayIndex, dayName } from "@/lib/weekdays";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,9 +53,10 @@ export const DoctorAvailability = () => {
       setLoading(true);
       const { data, error } = await supabase
         .from("doctor_availability")
-        .select("weekday,start_time,end_time")
+        .select("day_of_week,start_time,end_time")
         .eq("doctor_id", user.id)
-        .order("weekday", { ascending: true });
+        .order("day_of_week", { ascending: true })
+        .order("start_time", { ascending: true });
 
       if (error) {
         console.error(error);
@@ -69,7 +71,8 @@ export const DoctorAvailability = () => {
       );
 
       data?.forEach((row: any) => {
-        const day = (row.weekday as Weekday) || "Monday";
+        const day = dayName(row.day_of_week) as Weekday | undefined;
+        if (!day) return;
         const start = (row.start_time as string)?.slice(0, 5) || "09:00";
         const end = (row.end_time as string)?.slice(0, 5) || "17:00";
         if (WEEKDAYS.includes(day)) next[day as Weekday].push({ start, end });
@@ -121,11 +124,10 @@ export const DoctorAvailability = () => {
       return;
     }
 
-    const dayMap: Record<string, number> = { Sunday: 0, Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6 };
     const rows = WEEKDAYS.flatMap((day) =>
       availability[day].map((r) => ({
         doctor_id: user.id,
-        day_of_week: dayMap[day] ?? 0,
+        day_of_week: dayIndex(day),
         start_time: r.start,
         end_time: r.end,
         is_available: true,

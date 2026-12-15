@@ -71,6 +71,13 @@
       "when": 1796538437610,
       "tag": "0009_consultation_room_realtime_and_private_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797330591100,
+      "tag": "0010_track2_registration_ambassador_foundations",
+      "breakpoints": true
     }
   ]
 }

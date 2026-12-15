@@ -109,6 +109,99 @@ export type Database = {
         }
         Relationships: []
       }
+      ambassador_enrollments: {
+        Row: {
+          agreed_terms_at: string
+          created_at: string
+          referral_code: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agreed_terms_at?: string
+          created_at?: string
+          referral_code: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          agreed_terms_at?: string
+          created_at?: string
+          referral_code?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ambassador_payout_requests: {
+        Row: {
+          account_name: string
+          account_number: string
+          admin_notes: string | null
+          amount: number
+          bank_name: string
+          created_at: string
+          id: string
+          reviewed_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_name: string
+          account_number: string
+          admin_notes?: string | null
+          amount: number
+          bank_name: string
+          created_at?: string
+          id?: string
+          reviewed_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          account_name?: string
+          account_number?: string
+          admin_notes?: string | null
+          amount?: number
+          bank_name?: string
+          created_at?: string
+          id?: string
+          reviewed_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ambassador_referrals: {
+        Row: {
+          created_at: string
+          id: string
+          referral_code: string
+          referred_user_id: string
+          referrer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          referral_code: string
+          referred_user_id: string
+          referrer_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          referral_code?: string
+          referred_user_id?: string
+          referrer_id?: string
+        }
+        Relationships: []
+      }
       analytics_events: {
         Row: {
           created_at: string
@@ -2258,6 +2351,43 @@ export type Database = {
         }
         Relationships: []
       }
+      patient_intake: {
+        Row: {
+          allergies: string | null
+          created_at: string
+          current_medications: string | null
+          emergency_contact_name: string | null
+          emergency_contact_phone: string | null
+          emergency_contact_relationship: string | null
+          medical_history: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          allergies?: string | null
+          created_at?: string
+          current_medications?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relationship?: string | null
+          medical_history?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          allergies?: string | null
+          created_at?: string
+          current_medications?: string | null
+          emergency_contact_name?: string | null
+          emergency_contact_phone?: string | null
+          emergency_contact_relationship?: string | null
+          medical_history?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       patient_prescriptions: {
         Row: {
           created_at: string
@@ -2797,6 +2927,7 @@ export type Database = {
         Row: {
           appointment_id: string | null
           created_at: string
+          diagnosis: string | null
           doctor_id: string
           dosage: string | null
           duration: string | null
@@ -2805,6 +2936,7 @@ export type Database = {
           instructions: string | null
           medication: string
           patient_id: string
+          session_id: string | null
           status: string
           updated_at: string
         }
@@ -2812,6 +2944,7 @@ export type Database = {
         Insert: {
           appointment_id?: string | null
           created_at?: string
+          diagnosis?: string | null
           doctor_id: string
           dosage?: string | null
           duration?: string | null
@@ -2820,12 +2953,14 @@ export type Database = {
           instructions?: string | null
           medication: string
           patient_id: string
+          session_id?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
           appointment_id?: string | null
           created_at?: string
+          diagnosis?: string | null
           doctor_id?: string
           dosage?: string | null
           duration?: string | null
@@ -2834,6 +2969,7 @@ export type Database = {
           instructions?: string | null
           medication?: string
           patient_id?: string
+          session_id?: string | null
           status?: string
           updated_at?: string
         }
@@ -3005,6 +3141,34 @@ export type Database = {
         }
         Relationships: []
       }
+      referral_earnings: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          referred_user_id: string
+          referrer_id: string
+          session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          referred_user_id: string
+          referrer_id: string
+          session_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          referred_user_id?: string
+          referrer_id?: string
+          session_id?: string
+        }
+        Relationships: []
+      }
       registration_codes: {
         Row: {
           appointment_id: string | null
@@ -3046,6 +3210,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      registration_otps: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          last_sent_at: string
+          send_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          last_sent_at?: string
+          send_count?: number
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          last_sent_at?: string
+          send_count?: number
+        }
+        Relationships: []
       }
       secret_chat_messages: {
         Row: {
@@ -4157,6 +4355,7 @@ export type Database = {
         }[]
       }
       can_view_women_data: { Args: { _owner: string }; Returns: boolean }
+      claim_referral: { Args: { _code: string }; Returns: boolean }
       compute_eod_summary: {
         Args: { _date?: string; _user_id: string }
         Returns: {
@@ -4206,6 +4405,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      get_ambassador_summary: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       get_daily_questions_for_user: {
         Args: { user_uuid: string }
         Returns: {
@@ -4233,6 +4436,22 @@ export type Database = {
       has_secret_pin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved_doctor: { Args: { _user_id: string }; Returns: boolean }
       is_pharmacy_owner: { Args: { _pharmacy_id: string }; Returns: boolean }
+      join_ambassador_program: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          agreed_terms_at: string
+          created_at: string
+          referral_code: string
+          status: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ambassador_enrollments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       my_logistics_company_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4258,6 +4477,33 @@ export type Database = {
           to: "user_challenges"
           isOneToOne: false
           isSetofReturn: true
+        }
+      }
+      request_ambassador_payout: {
+        Args: {
+          _account_name: string
+          _account_number: string
+          _amount: number
+          _bank_name: string
+        }
+        Returns: {
+          account_name: string
+          account_number: string
+          admin_notes: string | null
+          amount: number
+          bank_name: string
+          created_at: string
+          id: string
+          reviewed_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "ambassador_payout_requests"
+          isOneToOne: true
+          isSetofReturn: false
         }
       }
       set_secret_pin: { Args: { _pin: string }; Returns: boolean }

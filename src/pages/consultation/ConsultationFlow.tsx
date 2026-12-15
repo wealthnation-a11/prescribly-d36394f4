@@ -25,6 +25,7 @@ import {
   CreditCard,
   Landmark,
   Wallet,
+  Stethoscope,
 } from "lucide-react";
 import { StepTracker, type ConsultationStepKey } from "@/components/consultation/StepTracker";
 import {
@@ -162,6 +163,7 @@ export default function ConsultationFlow() {
   const [emergency, setEmergency] = useState(false);
   const [doctor, setDoctor] = useState<DoctorMatch | null>(null);
   const [matching, setMatching] = useState(false);
+  const [doctorList, setDoctorList] = useState<DoctorMatch[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [payMethod, setPayMethod] = useState<"card" | "transfer" | "ussd">("card");
   const [waitSeconds, setWaitSeconds] = useState(0);
@@ -298,6 +300,16 @@ export default function ConsultationFlow() {
   const toggle = (list: string[], set: (v: string[]) => void, value: string) =>
     set(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
 
+  const NEXT_AVAILABLE: DoctorMatch = {
+    user_id: "",
+    name: "Next available doctor",
+    specialization: "First approved doctor to accept",
+    rating: 0,
+    reviews: 0,
+    years: 0,
+  };
+
+  // Load every approved doctor so the patient can choose who to see.
   const runMatching = async () => {
     setStep("matching");
     setMatching(true);
@@ -305,22 +317,31 @@ export default function ConsultationFlow() {
       .from("doctors")
       .select("user_id, specialization, rating, total_reviews, years_of_experience")
       .eq("verification_status", "approved")
-      .order("rating", { ascending: false })
-      .limit(1);
-    const found = data?.[0];
-    if (found?.user_id) {
-      await loadDoctor(found.user_id);
-    } else {
-      setDoctor({
-        user_id: "",
-        name: "Next available doctor",
-        specialization: "General Practitioner",
-        rating: 4.8,
-        reviews: 0,
-        years: 5,
+      .order("rating", { ascending: false, nullsFirst: false })
+      .order("user_id", { ascending: true })
+      .limit(200);
+    const ids = (data ?? []).map((d) => d.user_id).filter(Boolean) as string[];
+    const { data: profs } = ids.length
+      ? await supabase.from("profiles").select("user_id,first_name,last_name,avatar_url").in("user_id", ids)
+      : { data: [] as any[] };
+    const byId = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
+    const list: DoctorMatch[] = (data ?? [])
+      .filter((d) => d.user_id)
+      .map((d) => {
+        const p: any = byId.get(d.user_id!);
+        return {
+          user_id: d.user_id!,
+          name: `Dr. ${p?.first_name ?? ""} ${p?.last_name ?? ""}`.trim(),
+          specialization: d.specialization ?? "General Practitioner",
+          rating: Number(d.rating ?? 0),
+          reviews: d.total_reviews ?? 0,
+          years: d.years_of_experience ?? 0,
+          avatar: p?.avatar_url ?? null,
+        };
       });
-    }
-    setTimeout(() => setMatching(false), 1400);
+    setDoctorList(list);
+    setDoctor((current) => list.find((d) => d.user_id === current?.user_id) ?? list[0] ?? NEXT_AVAILABLE);
+    setMatching(false);
   };
 
   const createSession = async () => {
@@ -791,52 +812,69 @@ export default function ConsultationFlow() {
                   </div>
                 </div>
                 <p className="mt-6 text-lg font-semibold" style={{ color: CT.navy }}>
-                  Finding the right doctor for you...
+                  Loading available doctors...
                 </p>
                 <p className="text-sm mt-1" style={{ color: CT.muted }}>
-                  Matching your symptoms with available specialists
+                  Checking which verified doctors can see you
                 </p>
               </div>
             ) : (
               <div className="animate-fade-in">
                 <h1 className="text-2xl font-bold" style={{ color: CT.navy }}>
-                  We found your doctor
+                  Choose your doctor
                 </h1>
-                <div
-                  className="mt-5 rounded-2xl border p-5"
-                  style={{ borderColor: CT.border, backgroundColor: "#fff" }}
-                >
-                  <div className="flex items-center gap-4">
-                    <div
-                      className="w-16 h-16 rounded-full flex items-center justify-center text-xl font-bold"
-                      style={{ backgroundColor: CT.blueSoft, color: CT.blue }}
-                    >
-                      {doctor?.name?.replace("Dr. ", "").charAt(0) || "D"}
-                    </div>
-                    <div>
-                      <p className="font-bold text-lg" style={{ color: CT.navy }}>
-                        {doctor?.name}
-                      </p>
-                      <p className="text-sm" style={{ color: CT.muted }}>
-                        {doctor?.specialization}
-                      </p>
-                      <div className="flex items-center gap-1 mt-1">
-                        <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                        <span className="text-sm font-medium" style={{ color: CT.navy }}>
-                          {doctor?.rating?.toFixed(1)}
-                        </span>
-                        <span className="text-xs" style={{ color: CT.muted }}>
-                          ({doctor?.reviews} reviews) · {doctor?.years} yrs
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    className="mt-4 pt-4 border-t flex items-center gap-2 text-sm"
-                    style={{ borderColor: CT.border, color: CT.green }}
-                  >
-                    <ShieldCheck className="w-4 h-4" /> Verified by PrescriblyCare
-                  </div>
+                <p className="text-sm mt-1" style={{ color: CT.muted }}>
+                  {doctorList.length
+                    ? `${doctorList.length} verified doctor${doctorList.length === 1 ? "" : "s"} available. Pick one, or take the next available.`
+                    : "No doctor is listed right now — we'll connect you to the next available doctor."}
+                </p>
+                <div className="mt-5 space-y-3" role="radiogroup" aria-label="Doctors">
+                  {[...doctorList, NEXT_AVAILABLE].map((d) => {
+                    const selected = (doctor?.user_id ?? "") === d.user_id;
+                    return (
+                      <button
+                        key={d.user_id || "next"}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        onClick={() => setDoctor(d)}
+                        className="w-full text-left rounded-2xl border p-4 flex items-center gap-4 transition-shadow"
+                        style={{
+                          borderColor: selected ? CT.blue : CT.border,
+                          backgroundColor: selected ? CT.blueSoft : "#fff",
+                          boxShadow: selected ? `0 0 0 1px ${CT.blue}` : undefined,
+                        }}
+                      >
+                        {d.avatar ? (
+                          <img src={d.avatar} alt="" className="w-14 h-14 rounded-full object-cover shrink-0" />
+                        ) : (
+                          <div
+                            className="w-14 h-14 rounded-full flex items-center justify-center text-lg font-bold shrink-0"
+                            style={{ backgroundColor: selected ? "#fff" : CT.blueSoft, color: CT.blue }}
+                          >
+                            {d.user_id ? d.name.replace("Dr. ", "").charAt(0) || "D" : <Stethoscope className="w-6 h-6" />}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="font-bold truncate" style={{ color: CT.navy }}>{d.name}</p>
+                          <p className="text-sm truncate" style={{ color: CT.muted }}>{d.specialization}</p>
+                          {d.user_id && (
+                            <div className="flex items-center gap-1 mt-1 flex-wrap">
+                              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                              <span className="text-sm font-medium" style={{ color: CT.navy }}>
+                                {d.reviews > 0 ? d.rating.toFixed(1) : "New"}
+                              </span>
+                              <span className="text-xs" style={{ color: CT.muted }}>
+                                {d.reviews > 0 ? `(${d.reviews} reviews)` : ""}
+                                {d.years > 0 ? ` · ${d.years} yrs experience` : ""}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        {selected && <ShieldCheck className="w-5 h-5 shrink-0" style={{ color: CT.green }} />}
+                      </button>
+                    );
+                  })}
                 </div>
                 <Button
                   className="w-full h-12 rounded-xl text-base mt-6"
@@ -845,13 +883,6 @@ export default function ConsultationFlow() {
                 >
                   Continue to payment
                 </Button>
-                <button
-                  className="w-full mt-3 text-sm font-medium py-2"
-                  style={{ color: CT.muted }}
-                  onClick={runMatching}
-                >
-                  Find another doctor
-                </button>
               </div>
             )}
           </div>

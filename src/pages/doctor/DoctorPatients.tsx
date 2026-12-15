@@ -1,12 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useDoctorPatients } from "@/hooks/useDoctorPatients";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Users, Search, UserCheck, Calendar, FileText, Phone, Mail } from "lucide-react";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { DoctorLayout } from "@/components/DoctorLayout";
@@ -25,116 +24,39 @@ interface Patient {
 }
 
 export const DoctorPatients = () => {
-  const { user } = useAuth();
   const navigate = useNavigate();
-  const [patients, setPatients] = useState<Patient[]>([]);
-  const [filteredPatients, setFilteredPatients] = useState<Patient[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
+  // Patients from both live consultations and appointments, in any status.
+  const { data: directory = [], isLoading: loading, isError } = useDoctorPatients();
 
   useEffect(() => {
-    fetchPatients();
-  }, [user]);
+    if (isError) toast.error('Failed to load patients');
+  }, [isError]);
 
-  useEffect(() => {
-    if (searchTerm) {
-      const filtered = patients.filter(patient =>
-        `${patient.first_name} ${patient.last_name}`.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        patient.email.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredPatients(filtered);
-    } else {
-      setFilteredPatients(patients);
-    }
+  const patients: Patient[] = useMemo(
+    () =>
+      directory.map((d) => ({
+        user_id: d.patient_id,
+        first_name: d.first_name || "Patient",
+        last_name: d.last_name,
+        email: d.email ?? "",
+        phone: d.phone ?? undefined,
+        gender: d.gender ?? undefined,
+        date_of_birth: d.date_of_birth ?? undefined,
+        avatar_url: d.avatar_url ?? undefined,
+        total_appointments: d.visits,
+        last_appointment: d.last_seen,
+      })),
+    [directory],
+  );
+
+  const filteredPatients = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return patients;
+    return patients.filter(
+      (p) => `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) || p.email.toLowerCase().includes(q),
+    );
   }, [searchTerm, patients]);
-
-  const fetchPatients = async () => {
-    if (!user) return;
-
-    try {
-      setLoading(true);
-      
-      // Fetch appointments and join with profiles table
-      const { data, error } = await supabase
-        .from('appointments')
-        .select(`
-          patient_id,
-          scheduled_time,
-          status
-        `)
-        .eq('doctor_id', user.id)
-        .eq('status', 'completed')
-        .order('scheduled_time', { ascending: false });
-
-      if (error) {
-        console.error('Error fetching appointments:', error);
-        toast.error('Failed to load patients');
-        return;
-      }
-
-      if (!data || data.length === 0) {
-        setPatients([]);
-        setFilteredPatients([]);
-        return;
-      }
-
-      // Get unique patient IDs
-      const patientIds = [...new Set(data.map(apt => apt.patient_id))];
-
-      // Fetch patient profiles
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('user_id, first_name, last_name, email, phone, gender, date_of_birth, avatar_url')
-        .in('user_id', patientIds);
-
-      if (profilesError) {
-        console.error('Error fetching profiles:', profilesError);
-        toast.error('Failed to load patient profiles');
-        return;
-      }
-
-      // Group by patient and get stats
-      const patientMap = new Map();
-      
-      data.forEach(appointment => {
-        const profile = profilesData?.find(p => p.user_id === appointment.patient_id);
-        if (!profile) return;
-        
-        const patientId = profile.user_id;
-        if (!patientMap.has(patientId)) {
-          patientMap.set(patientId, {
-            user_id: profile.user_id,
-            first_name: profile.first_name,
-            last_name: profile.last_name,
-            email: profile.email,
-            phone: profile.phone,
-            gender: profile.gender,
-            date_of_birth: profile.date_of_birth,
-            avatar_url: profile.avatar_url,
-            total_appointments: 0,
-            last_appointment: appointment.scheduled_time
-          });
-        }
-        
-        const patient = patientMap.get(patientId);
-        patient.total_appointments += 1;
-        
-        // Update last appointment if this one is more recent
-        if (new Date(appointment.scheduled_time) > new Date(patient.last_appointment)) {
-          patient.last_appointment = appointment.scheduled_time;
-        }
-      });
-
-      const uniquePatients = Array.from(patientMap.values());
-      setPatients(uniquePatients);
-      setFilteredPatients(uniquePatients);
-    } catch (error) {
-      console.error('Error:', error);
-      toast.error('Failed to load patients');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const calculateAge = (dateOfBirth: string) => {
     if (!dateOfBirth) return null;
@@ -215,7 +137,7 @@ export const DoctorPatients = () => {
               <p className="text-2xl font-bold text-slate-900">
                 {patients.reduce((sum, patient) => sum + patient.total_appointments, 0)}
               </p>
-              <p className="text-sm text-slate-600">appointments</p>
+              <p className="text-sm text-slate-600">consultations and appointments</p>
             </CardContent>
           </Card>
         </div>
@@ -244,7 +166,7 @@ export const DoctorPatients = () => {
               <p className="text-slate-600">
                 {searchTerm 
                   ? "Try adjusting your search terms" 
-                  : "Patients will appear here after you complete appointments with them"
+                  : "Patients appear here as soon as they consult or book with you"
                 }
               </p>
             </CardContent>
@@ -296,7 +218,7 @@ export const DoctorPatients = () => {
                           )}
                           <div className="flex items-center gap-2 text-sm text-slate-600">
                             <FileText className="w-3 h-3" />
-                            <span>{patient.total_appointments} appointment{patient.total_appointments !== 1 ? 's' : ''}</span>
+                            <span>{patient.total_appointments} visit{patient.total_appointments !== 1 ? 's' : ''} · last {new Date(patient.last_appointment).toLocaleDateString()}</span>
                           </div>
                         </div>
                         

@@ -1,4 +1,4 @@
-import brandLogo from "@/assets/prescriblycare-logo-light.png.asset.json";
+import brandLogoUrl from "@/assets/brand/prescriblycare-logo-light.png";
 import jsPDF from 'jspdf';
 
 interface DiagnosisData {
@@ -39,7 +39,7 @@ export const generateDiagnosisPDF = async (
     await new Promise((resolve, reject) => {
       logoImg.onload = resolve;
       logoImg.onerror = reject;
-      logoImg.src = brandLogo.url;
+      logoImg.src = brandLogoUrl;
     });
     
     const logoWidth = 40;

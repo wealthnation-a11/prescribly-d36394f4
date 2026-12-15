@@ -114,6 +114,9 @@ const HerbalPractitionerLogin = lazy(() => import("./pages/HerbalPractitionerLog
 const HerbalPractitionerRegister = lazy(() => import("./pages/HerbalPractitionerRegister"));
 const VerifyCode = lazy(() => import("./pages/VerifyCode"));
 const HospitalPortal = lazy(() => import("./pages/HospitalPortal"));
+import { ReferralCapture } from "./components/ReferralCapture";
+const AmbassadorDashboard = lazy(() => import("./pages/AmbassadorDashboard"));
+const LabHub = lazy(() => import("./pages/LabHub"));
 const PharmacyPortal = lazy(() => import("./pages/pharmacy/PharmacyPortal"));
 const PharmacyDashboard = lazy(() => import("./pages/pharmacy/PharmacyDashboard"));
 const LogisticsPortal = lazy(() => import("./pages/logistics/LogisticsPortal"));
@@ -182,6 +185,7 @@ const App = () => (
               <AIChatBubble />
               <BroadcastPopup />
               <BrowserRouter>
+                <ReferralCapture />
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
                     {/* Public Routes */}
@@ -288,6 +292,10 @@ const App = () => (
 
                     {/* Admin Routes */}
                     <Route path="/admin-dashboard" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
+                    <Route path="/admin" element={<Navigate to="/admin-dashboard" replace />} />
+                    <Route path="/ambassador" element={<ProtectedRoute><AmbassadorDashboard /></ProtectedRoute>} />
+                    <Route path="/lab" element={<PatientRoute><LabHub /></PatientRoute>} />
+                    <Route path="/laboratory" element={<Navigate to="/lab" replace />} />
 
                     {/* Herbal Practitioner Routes */}
                     <Route path="/herbal-dashboard" element={<HerbalRoute><HerbalPractitionerDashboard /></HerbalRoute>} />

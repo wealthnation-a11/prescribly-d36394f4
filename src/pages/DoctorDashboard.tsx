@@ -16,6 +16,9 @@ import { DashboardTour, getDoctorDashboardSteps } from "@/components/DashboardTo
 import { useRealtimeAppointments } from "@/hooks/useRealtimeAppointments";
 import { useRealtimePrescriptions } from "@/hooks/useRealtimePrescriptions";
 import EnhancedRecentActivity from "@/components/EnhancedRecentActivity";
+import { TodaySchedule } from "@/components/doctor/TodaySchedule";
+import { useDoctorPatients } from "@/hooks/useDoctorPatients";
+import { localDateKey } from "@/lib/appointments";
 
 
 export const DoctorDashboard = () => {
@@ -40,49 +43,26 @@ export const DoctorDashboard = () => {
   useRealtimeAppointments('doctor');
   useRealtimePrescriptions('doctor');
 
-  // Fetch today's appointments count
+  // Today's booked appointments (count only; the list below also shows waiting patients)
   const { data: todayAppointments = [], isLoading: appointmentsLoading } = useQuery({
     queryKey: ['today-appointments', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      
-      const today = new Date();
-      const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-      const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59);
-
       const { data, error } = await supabase
         .from('appointments')
-        .select('*')
+        .select('id')
         .eq('doctor_id', user.id)
-        .gte('scheduled_time', startOfDay.toISOString())
-        .lte('scheduled_time', endOfDay.toISOString());
-      
+        .eq('scheduled_date', localDateKey())
+        .neq('status', 'cancelled');
       if (error) throw error;
       return data || [];
     },
     enabled: !!user?.id,
   });
 
-  // Fetch total unique patients count
-  const { data: totalPatients = 0 } = useQuery({
-    queryKey: ['total-patients', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return 0;
-      
-      const { data, error } = await supabase
-        .from('appointments')
-        .select('patient_id')
-        .eq('doctor_id', user.id)
-        .eq('status', 'completed');
-      
-      if (error) throw error;
-      
-      // Count unique patients
-      const uniquePatients = new Set(data?.map(apt => apt.patient_id) || []);
-      return uniquePatients.size;
-    },
-    enabled: !!user?.id,
-  });
+  // Everyone this doctor has seen, from consultations and appointments
+  const { data: patientDirectory = [] } = useDoctorPatients();
+  const totalPatients = patientDirectory.length;
 
   // Fetch prescriptions count
   const { data: prescriptionsCount = 0 } = useQuery({
@@ -177,6 +157,8 @@ export const DoctorDashboard = () => {
             onStartTour={() => setRunTour(true)}
             showTourButton={!userProfile?.dashboard_tour_completed}
           />
+
+          <TodaySchedule />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
               

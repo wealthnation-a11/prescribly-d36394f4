@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { format, parseISO, differenceInCalendarDays } from "date-fns";
@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWomensProfile } from "@/hooks/useWomensProfile";
 import WHLayout from "@/components/womens-health/WHLayout";
+import giftWelcome from "@/assets/gift-welcome.png.asset.json";
 
 type Step = "welcome" | "dates" | "length" | "analyzing" | "done";
 
@@ -77,10 +78,7 @@ const GiftOnboarding = ({ onFinished }: Props) => {
       <AnimatePresence mode="wait">
         {step === "welcome" && (
           <motion.div key="w" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-            <GiftBubble text="Hi, I'm Gift 💗 I'll help you track your cycle. To make my predictions accurate, share the start dates of your last 3 periods and how many days each usually lasts." />
-            <Button className="w-full mt-4 bg-wh-pink hover:bg-wh-pink-deep text-white rounded-full" onClick={() => setStep("dates")}>
-              Let's start
-            </Button>
+            <GiftWelcome onProceed={() => setStep("dates")} />
           </motion.div>
         )}
 
@@ -134,6 +132,60 @@ const GiftOnboarding = ({ onFinished }: Props) => {
         )}
       </AnimatePresence>
     </WHLayout>
+  );
+};
+
+/** Welcome screen: Gift waves, a speech bubble sits by her raised hand, and the button appears after 3 seconds. */
+const GiftWelcome = ({ onProceed }: { onProceed: () => void }) => {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 3000);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <div className="flex flex-col items-center">
+      <div className="relative w-full max-w-sm mx-auto pt-28">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.6, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ delay: 0.5, type: "spring", stiffness: 220, damping: 16 }}
+          className="absolute left-0 top-0 z-10 w-[72%] origin-bottom-left rounded-3xl rounded-bl-md bg-white px-4 py-3 shadow-xl ring-1 ring-wh-pink/30"
+          role="status"
+        >
+          <p className="text-sm font-bold text-wh-pink">Welcome to Gift 💗</p>
+          <p className="mt-1 text-[13px] leading-snug text-slate-700">
+            Hi, I'm Gift! I'll help you track your cycle and understand your body. Share your last period dates and I'll do the rest.
+          </p>
+          {/* tail pointing down to her hand */}
+          <span className="absolute -bottom-2 left-8 h-4 w-4 rotate-45 bg-white ring-1 ring-wh-pink/30 [clip-path:polygon(100%_0,100%_100%,0_100%)]" />
+        </motion.div>
+
+        <motion.img
+          src={giftWelcome.url}
+          alt="Gift waving hello"
+          width={900}
+          height={925}
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: [0, -6, 0] }}
+          transition={{ opacity: { duration: 0.5 }, y: { duration: 3, repeat: Infinity, ease: "easeInOut" } }}
+          className="w-full h-auto select-none drop-shadow-xl"
+          draggable={false}
+        />
+      </div>
+
+      <div className="h-14 w-full mt-4">
+        <AnimatePresence>
+          {ready && (
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+              <Button className="w-full bg-wh-pink hover:bg-wh-pink-deep text-white rounded-full h-12 text-base" onClick={onProceed}>
+                Let's proceed
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
   );
 };
 

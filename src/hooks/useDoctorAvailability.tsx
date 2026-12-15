@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { dayName } from '@/lib/weekdays';
 
 export interface TimeSlot {
   start: string;
@@ -30,14 +31,15 @@ export const useDoctorAvailability = (doctorId?: string) => {
           .select('*')
           .eq('doctor_id', doctorId)
           .eq('is_available', true)
-          .order('weekday', { ascending: true })
+          .order('day_of_week', { ascending: true })
           .order('start_time', { ascending: true });
 
         if (error) throw error;
 
         // Group by weekday
         const groupedAvailability = (data || []).reduce((acc: any, slot: any) => {
-          const weekday = slot.weekday;
+          const weekday = dayName(slot.day_of_week);
+          if (!weekday) return acc;
           if (!acc[weekday]) {
             acc[weekday] = {
               doctorId: slot.doctor_id,
@@ -72,9 +74,9 @@ export const useDoctorAvailability = (doctorId?: string) => {
     if (!dayAvailability) return false;
 
     return dayAvailability.timeSlots.some(slot => {
-      const slotStart = new Date(`1970-01-01T${slot.start}:00`);
-      const slotEnd = new Date(`1970-01-01T${slot.end}:00`);
-      const requestedTime = new Date(`1970-01-01T${time}:00`);
+      const slotStart = new Date(`1970-01-01T${slot.start.slice(0, 5)}:00`);
+      const slotEnd = new Date(`1970-01-01T${slot.end.slice(0, 5)}:00`);
+      const requestedTime = new Date(`1970-01-01T${time.slice(0, 5)}:00`);
       
       return requestedTime >= slotStart && requestedTime < slotEnd;
     });

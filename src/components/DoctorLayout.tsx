@@ -7,6 +7,7 @@ import { DoctorSidebar } from "./DoctorSidebar";
 import { Logo } from "./Logo";
 import { NotificationBell } from "./NotificationBell";
 import { DoctorAlertsBanner } from "./doctor/DoctorAlertsBanner";
+import { DoctorIncomingRinger } from "./doctor/DoctorIncomingRinger";
 
 interface DoctorLayoutProps {
   children: ReactNode;
@@ -19,6 +20,7 @@ export function DoctorLayout({ children, title, subtitle, showBackButton = true 
   return (
     <SidebarProvider defaultOpen>
       <div className="min-h-screen flex w-full bg-background">
+        <DoctorIncomingRinger />
         <DoctorSidebar />
         
         <SidebarInset className="flex-1 flex flex-col min-w-0">

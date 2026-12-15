@@ -10,6 +10,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { DoctorLayout } from "@/components/DoctorLayout";
+import { APPOINTMENT_COLUMNS, localDateKey, normalizeAppointment } from "@/lib/appointments";
 
 export const DoctorAppointments = () => {
   const { user } = useAuth();
@@ -29,26 +30,16 @@ export const DoctorAppointments = () => {
       const today = new Date();
       const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
-      const { data, error } = await supabase
+      const { data: rows, error } = await supabase
         .from('appointments')
-        .select(`
-          id,
-          patient_id,
-          doctor_id,
-          scheduled_time,
-          duration_minutes,
-          status,
-          consultation_fee,
-          notes,
-          consultation_log,
-          created_at,
-          updated_at,
-          appointment_type,
-          patient_address
-        `)
+        .select(APPOINTMENT_COLUMNS)
         .eq('doctor_id', user.id)
-        .gte('scheduled_time', startOfDay.toISOString())
-        .order('scheduled_time', { ascending: true });
+        .or(`scheduled_date.gte.${localDateKey(startOfDay)},scheduled_date.is.null`)
+        .order('scheduled_date', { ascending: true, nullsFirst: false })
+        .order('scheduled_time', { ascending: true })
+        .order('id', { ascending: true })
+        .limit(500);
+      const data = (rows ?? []).map((r: any) => normalizeAppointment(r));
 
       if (error) throw error;
 

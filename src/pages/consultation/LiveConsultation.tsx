@@ -19,6 +19,7 @@ import {
   FileText,
 } from "lucide-react";
 import RealtimeChat from "@/components/consultation/RealtimeChat";
+import PrescriptionComposer from "@/components/consultation/PrescriptionComposer";
 import { StepTracker } from "@/components/consultation/StepTracker";
 import { CT, mmss, CONSULTATION_MINUTES } from "@/components/consultation/consultationTheme";
 import { useConsultationCall } from "@/hooks/useConsultationCall";
@@ -52,17 +53,39 @@ export default function LiveConsultation() {
   const remoteAudioRef = useRef<HTMLAudioElement>(null);
 
   const isPatient = !!session && session.patient_id === userId;
+  const isDoctor = !!session && !!userId && session.doctor_id === userId;
+  const [rxOpen, setRxOpen] = useState(false);
 
   const call = useConsultationCall({
     sessionId: sessionId ?? null,
     isCaller: isPatient,
     mode: session?.mode ?? "chat",
-    autoStart: !!session && session.mode !== "chat" && !ended,
+    // Wait until we know who the user is, so the right side places the call.
+    autoStart: !!session && !!userId && session.mode !== "chat" && !ended,
   });
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
   }, []);
+
+  const [patientName, setPatientName] = useState("Patient");
+  const [reloadKey, setReloadKey] = useState(0);
+
+  // Live session updates: the patient sees the doctor join (and the clock start) without reloading.
+  useEffect(() => {
+    if (!sessionId) return;
+    const ch = supabase
+      .channel(`live-session-${sessionId}-${Date.now()}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "consultation_sessions", filter: `id=eq.${sessionId}` },
+        () => setReloadKey((k) => k + 1),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(ch);
+    };
+  }, [sessionId]);
 
   useEffect(() => {
     if (!sessionId) return;
@@ -82,7 +105,9 @@ export default function LiveConsultation() {
       // Guarantee a server-side end time so the 20-minute limit always applies.
       // The clock only starts once a doctor is attached, so a patient waiting
       // in the room does not burn their consultation time.
-      if (row.status !== "completed" && !row.ends_at && row.doctor_id) {
+      // It starts when the doctor opens the room, even if the patient chose them in advance.
+      const { data: me } = await supabase.auth.getUser();
+      if (row.status !== "completed" && !row.ends_at && row.doctor_id && me.user?.id === row.doctor_id) {
         const startedAt = row.started_at ?? new Date().toISOString();
         const endsAt = new Date(
           new Date(startedAt).getTime() + CONSULTATION_MINUTES * 60 * 1000
@@ -111,8 +136,16 @@ export default function LiveConsultation() {
           .maybeSingle();
         if (prof) setDoctorName(`Dr. ${prof.first_name ?? ""} ${prof.last_name ?? ""}`.trim());
       }
+      if (row.patient_id) {
+        const { data: pat } = await supabase
+          .from("profiles")
+          .select("first_name,last_name")
+          .eq("user_id", row.patient_id)
+          .maybeSingle();
+        if (pat) setPatientName(`${pat.first_name ?? ""} ${pat.last_name ?? ""}`.trim() || "Patient");
+      }
     })();
-  }, [sessionId, navigate]);
+  }, [sessionId, navigate, reloadKey]);
 
   // Server-authoritative countdown — always auto-ends at 00:00
   useEffect(() => {
@@ -331,14 +364,33 @@ export default function LiveConsultation() {
         <div className="relative z-10 flex flex-col h-screen">
           <div className="flex items-center justify-between px-5 pt-5">
             <div>
-              <p className="text-white font-semibold">{doctorName}</p>
+              <p className="text-white font-semibold">{isDoctor ? patientName : doctorName}</p>
               <p className="text-xs text-white/60">
                 {call.state === "connected"
                   ? "Connected"
                   : call.state === "reconnecting"
                     ? "Reconnecting..."
-                    : "Connecting..."}
+                    : call.state === "ended"
+                      ? "Call not connected"
+                      : "Connecting..."}
               </p>
+              {call.error && (
+                <div className="mt-2 max-w-[240px] rounded-xl bg-white/95 p-2.5 text-xs" style={{ color: CT.red }}>
+                  {call.error}
+                  <button className="block mt-1 font-semibold underline" onClick={() => call.start()}>
+                    Try again
+                  </button>
+                </div>
+              )}
+              {isDoctor && (
+                <button
+                  onClick={() => setRxOpen(true)}
+                  className="mt-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold"
+                  style={{ color: CT.navy }}
+                >
+                  Write prescription
+                </button>
+              )}
             </div>
             <div
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10"
@@ -411,6 +463,15 @@ export default function LiveConsultation() {
           </div>
         </div>
 
+        {isDoctor && sessionId && session && (
+          <PrescriptionComposer
+            open={rxOpen}
+            onOpenChange={setRxOpen}
+            sessionId={sessionId}
+            doctorId={session.doctor_id}
+            patientId={session.patient_id}
+          />
+        )}
         {/* Slide-up chat during a call */}
         <div
           className="absolute left-0 right-0 bottom-0 z-20 bg-white rounded-t-3xl shadow-2xl transition-transform duration-300"
@@ -435,6 +496,7 @@ export default function LiveConsultation() {
                 kind="consultation"
                 parentId={sessionId}
                 myRole={isPatient ? "patient" : "doctor"}
+                onWritePrescription={isDoctor ? () => setRxOpen(true) : undefined}
               />
             )}
           </div>
@@ -461,7 +523,7 @@ export default function LiveConsultation() {
             </div>
             <div>
               <p className="font-semibold text-sm" style={{ color: CT.navy }}>
-                {doctorName}
+                {isDoctor ? patientName : doctorName}
               </p>
               <p className="text-[11px]" style={{ color: CT.green }}>
                 Online
@@ -504,10 +566,20 @@ export default function LiveConsultation() {
               kind="consultation"
               parentId={sessionId}
               myRole={isPatient ? "patient" : "doctor"}
+              onWritePrescription={isDoctor ? () => setRxOpen(true) : undefined}
             />
           )}
         </div>
       </div>
+      {isDoctor && sessionId && session && (
+        <PrescriptionComposer
+          open={rxOpen}
+          onOpenChange={setRxOpen}
+          sessionId={sessionId}
+          doctorId={session.doctor_id}
+          patientId={session.patient_id}
+        />
+      )}
       <div className="max-w-md w-full mx-auto">
         <StepTracker current="live" />
       </div>

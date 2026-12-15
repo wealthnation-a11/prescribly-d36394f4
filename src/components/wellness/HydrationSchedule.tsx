@@ -12,6 +12,7 @@ import {
   requestNotificationPermission, showNotification, playAlarmChime,
   scheduleBackgroundNotification, cancelBackgroundNotification,
 } from "@/lib/wellnessAlarm";
+import { hydrationTooEarlyMessage } from "@/lib/hydrationRules";
 
 const GOAL_KEY = (uid: string | undefined) => `hydration_goal_${uid ?? "anon"}`;
 
@@ -87,11 +88,21 @@ export default function HydrationSchedule() {
 
   const mark = async (slot: Slot, status: "taken" | "missed") => {
     if (!userId) return;
+    // A glass cannot be ticked (taken or missed) before its scheduled time.
+    const early = hydrationTooEarlyMessage(slot.scheduled_at);
+    if (early) {
+      toast({ title: "⏳ Not time yet", description: early });
+      return;
+    }
     const taken_at = status === "taken" ? new Date().toISOString() : null;
-    const next = slots.map(s => s.slot_index === slot.slot_index ? { ...s, status } : s);
-    setSlots(next);
+    const previous = slots;
+    setSlots(slots.map(s => s.slot_index === slot.slot_index ? { ...s, status } : s));
     if (slot.id) {
-      await supabase.from("hydration_slots").update({ status, taken_at }).eq("id", slot.id);
+      const { error } = await supabase.from("hydration_slots").update({ status, taken_at }).eq("id", slot.id);
+      if (error) {
+        setSlots(previous);
+        toast({ title: "Couldn't save", description: "Please wait for the scheduled time and try again.", variant: "destructive" });
+      }
     }
   };
 
@@ -123,12 +134,14 @@ export default function HydrationSchedule() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {slots.map(s => {
             const time = new Date(s.scheduled_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            const upcoming = s.status === "pending" && new Date(s.scheduled_at).getTime() > Date.now();
             return (
               <div key={s.slot_index} className={`rounded-lg border p-2 text-xs ${s.status === "taken" ? "border-green-300 bg-green-50/50" : s.status === "missed" ? "border-red-300 bg-red-50/50" : "border-blue-200"}`}>
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-medium">{time}</span>
                   <Droplets className="w-3 h-3 text-blue-500" />
                 </div>
+                {upcoming && <p className="text-[10px] text-muted-foreground mb-1">Wait for this time</p>}
                 <div className="flex gap-1">
                   <Button size="sm" variant={s.status === "taken" ? "default" : "outline"} className="h-7 px-2 flex-1" onClick={() => mark(s, "taken")}><Check className="w-3 h-3" /></Button>
                   <Button size="sm" variant={s.status === "missed" ? "destructive" : "outline"} className="h-7 px-2 flex-1" onClick={() => mark(s, "missed")}><X className="w-3 h-3" /></Button>

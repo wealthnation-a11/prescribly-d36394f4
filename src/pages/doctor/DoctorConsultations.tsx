@@ -92,7 +92,12 @@ export default function DoctorConsultations() {
   const buckets = useMemo(() => {
     const paid = (s: any) => ["waiting", "paid", "active"].includes(s.status);
     return {
-      requests: sessions.filter((s: any) => !s.doctor_id && !s.scheduled_at && paid(s)),
+      // Unassigned patients, plus patients who asked for this doctor and are still waiting.
+      requests: sessions.filter(
+        (s: any) =>
+          !s.scheduled_at &&
+          ((!s.doctor_id && paid(s)) || (s.doctor_id === user?.id && ["waiting", "paid"].includes(s.status))),
+      ),
       scheduled: sessions.filter((s: any) => !!s.scheduled_at && s.status !== "completed"),
       active: sessions.filter((s: any) => s.doctor_id === user?.id && s.status === "active"),
       completed: sessions.filter((s: any) => s.status === "completed" && s.doctor_id === user?.id),

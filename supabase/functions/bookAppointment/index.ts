@@ -60,8 +60,8 @@ serve(async (req) => {
 
     const { doctor_id, date, time, reason, appointment_type, patient_address } = validation.data;
 
-    // Combine date and time for scheduled_time
-    const scheduledTime = new Date(`${date}T${time}`);
+    // Dates and times are clinic wall-clock times (West Africa Time, UTC+1).
+    const scheduledTime = new Date(`${date}T${time}:00+01:00`);
     
     // Validate the appointment is not in the past
     if (scheduledTime <= new Date()) {
@@ -76,7 +76,8 @@ serve(async (req) => {
       .from('appointments')
       .select('*')
       .eq('patient_id', user.id)
-      .eq('scheduled_time', scheduledTime.toISOString())
+      .eq('scheduled_date', date)
+      .eq('scheduled_time', time)
       .neq('status', 'cancelled');
 
     if (patientCheckError) {
@@ -99,7 +100,8 @@ serve(async (req) => {
       .from('appointments')
       .select('*')
       .eq('doctor_id', doctor_id)
-      .eq('scheduled_time', scheduledTime.toISOString())
+      .eq('scheduled_date', date)
+      .eq('scheduled_time', time)
       .neq('status', 'cancelled');
 
     if (checkError) {
@@ -118,14 +120,15 @@ serve(async (req) => {
     }
 
     // Check if the doctor has set availability for this day and time
-    const weekday = scheduledTime.toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
-    const appointmentTime = scheduledTime.toTimeString().slice(0, 5); // HH:MM format
+    // doctor_availability.day_of_week: 0 = Sunday … 6 = Saturday
+    const dayOfWeek = new Date(`${date}T12:00:00Z`).getUTCDay();
+    const appointmentTime = time; // HH:MM
 
     const { data: doctorAvailability, error: availabilityError } = await supabase
       .from('doctor_availability')
       .select('*')
       .eq('doctor_id', doctor_id)
-      .eq('weekday', weekday)
+      .eq('day_of_week', dayOfWeek)
       .eq('is_available', true);
 
     if (availabilityError) {
@@ -139,8 +142,8 @@ serve(async (req) => {
     // Check if the requested time falls within any available slot
     const isTimeAvailable = doctorAvailability && doctorAvailability.some(slot => {
       if (!slot.start_time || !slot.end_time) return false;
-      const startTime = slot.start_time;
-      const endTime = slot.end_time;
+      const startTime = String(slot.start_time).slice(0, 5);
+      const endTime = String(slot.end_time).slice(0, 5);
       return appointmentTime >= startTime && appointmentTime < endTime;
     });
 
@@ -179,12 +182,13 @@ serve(async (req) => {
       .insert({
         patient_id: user.id,
         doctor_id: doctor_id,
-        scheduled_time: scheduledTime.toISOString(),
-        notes: reason,
-        consultation_fee: appointment_type === 'home_service' ? (doctorData?.home_service_fee || doctorData?.consultation_fee || 0) : (doctorData?.consultation_fee || 0),
+        scheduled_date: date,
+        scheduled_time: time,
+        reason,
+        notes: appointment_type === 'home_service' && patient_address ? `Home visit address: ${patient_address}` : null,
+        payment_amount: appointment_type === 'home_service' ? (doctorData?.home_service_fee || doctorData?.consultation_fee || 0) : (doctorData?.consultation_fee || 0),
         status: 'pending',
-        appointment_type: appointment_type,
-        patient_address: patient_address || null
+        appointment_type: appointment_type
       })
       .select()
       .single();

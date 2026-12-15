@@ -58,6 +58,9 @@ interface EarningsData {
   avg_call_duration: number;
 }
 
+/** The list below starts on Monday; the database stores Sunday = 0 … Saturday = 6. */
+const dbDay = (listIndex: number) => (listIndex + 1) % 7;
+
 const weekdays = [
   { value: 'monday', label: 'Monday' },
   { value: 'tuesday', label: 'Tuesday' },
@@ -152,7 +155,7 @@ export const DoctorProfile = () => {
       } else {
         const defaultAvailability = weekdays.map((day, idx) => ({
           doctor_id: user?.id || '',
-          day_of_week: idx,
+          day_of_week: dbDay(idx),
           start_time: '09:00',
           end_time: '17:00',
           is_available: false
@@ -261,14 +264,15 @@ export const DoctorProfile = () => {
   };
 
   const updateAvailability = (dayIndex: number, field: string, value: any) => {
-    setAvailabilityData(prev => 
-      prev.map(slot => 
-        slot.day_of_week === dayIndex 
-          ? { ...slot, [field]: value }
-          : slot
-      )
-    );
+    setAvailabilityData(prev => {
+      const exists = prev.some(slot => slot.day_of_week === dayIndex);
+      const base = exists
+        ? prev
+        : [...prev, { doctor_id: user?.id || '', day_of_week: dayIndex, start_time: '09:00', end_time: '17:00', is_available: false } as any];
+      return base.map(slot => (slot.day_of_week === dayIndex ? { ...slot, [field]: value } : slot));
+    });
   };
+
 
   return (
     <DoctorLayout title="My Profile" subtitle="Manage your professional information and settings">
@@ -544,9 +548,9 @@ export const DoctorProfile = () => {
 
                 <div className="space-y-4">
                   {weekdays.map((day, idx) => {
-                    const dayData = availabilityData.find(slot => slot.day_of_week === idx) || {
+                    const dayData = availabilityData.find(slot => slot.day_of_week === dbDay(idx)) || {
                       doctor_id: user?.id || '',
-                      day_of_week: idx,
+                      day_of_week: dbDay(idx),
                       start_time: '09:00',
                       end_time: '17:00',
                       is_available: false
@@ -559,7 +563,7 @@ export const DoctorProfile = () => {
                             <Checkbox
                               checked={dayData.is_available}
                               onCheckedChange={(checked) => 
-                                updateAvailability(idx, 'is_available', checked)
+                                updateAvailability(dbDay(idx), 'is_available', checked)
                               }
                             />
                             <div className="w-20 font-medium text-card-foreground">
@@ -569,7 +573,7 @@ export const DoctorProfile = () => {
                               <Input
                                 type="time"
                                 value={dayData.start_time || '09:00'}
-                                onChange={(e) => updateAvailability(idx, 'start_time', e.target.value)}
+                                onChange={(e) => updateAvailability(dbDay(idx), 'start_time', e.target.value)}
                                 disabled={!dayData.is_available}
                                 className="w-32"
                               />
@@ -577,7 +581,7 @@ export const DoctorProfile = () => {
                               <Input
                                 type="time"
                                 value={dayData.end_time || '17:00'}
-                                onChange={(e) => updateAvailability(idx, 'end_time', e.target.value)}
+                                onChange={(e) => updateAvailability(dbDay(idx), 'end_time', e.target.value)}
                                 disabled={!dayData.is_available}
                                 className="w-32"
                               />

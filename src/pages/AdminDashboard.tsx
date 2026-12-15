@@ -26,6 +26,7 @@ import PatientHealthRecords from "@/components/admin/PatientHealthRecords";
 import ConsultationManagement from "@/components/admin/ConsultationManagement";
 import LogisticsManagement from "@/components/admin/LogisticsManagement";
 import LabScanOversight from "@/components/admin/LabScanOversight";
+import AmbassadorPayouts from "@/components/admin/AmbassadorPayouts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Users, UserCheck, Clock, TrendingUp, Activity, UserCircle, Building2, UserPlus, Star } from "lucide-react";
@@ -168,6 +169,18 @@ const AdminDashboard = () => {
             </CardHeader>
             <CardContent className="pt-6">
               <AppointmentManagement />
+            </CardContent>
+          </Card>
+        );
+      case "ambassador-payouts":
+        return (
+          <Card className="border-border/50 shadow-sm">
+            <CardHeader className="border-b border-border/30 bg-muted/30">
+              <CardTitle>Ambassador Payouts</CardTitle>
+              <CardDescription>Review, approve and mark ambassador withdrawal requests as paid</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6">
+              <AmbassadorPayouts />
             </CardContent>
           </Card>
         );

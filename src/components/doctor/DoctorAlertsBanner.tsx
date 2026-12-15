@@ -50,6 +50,7 @@ export function DoctorAlertsBanner() {
   }, [user]);
 
   if (!show || !user) return null;
+  const blocked = Notification.permission === "denied";
 
   const enable = async () => {
     setBusy(true);
@@ -72,9 +73,24 @@ export function DoctorAlertsBanner() {
         <p className="text-xs text-muted-foreground mt-0.5">
           Your phone will pop up and vibrate when a patient enters the waiting room — even when this page is closed.
         </p>
-        <Button size="sm" className="mt-2" onClick={enable} disabled={busy}>
-          {busy ? "Turning on…" : "Turn on phone alerts"}
-        </Button>
+        {blocked ? (
+          <div className="mt-2 rounded-lg bg-background/70 p-2.5 text-xs text-foreground">
+            <p className="font-semibold">Notifications are blocked for this site. To allow them:</p>
+            <ol className="mt-1 list-decimal pl-4 space-y-0.5 text-muted-foreground">
+              <li>Tap the lock (or tune) icon beside the web address.</li>
+              <li>Open <span className="font-medium text-foreground">Site settings</span> or <span className="font-medium text-foreground">Permissions</span>.</li>
+              <li>Set <span className="font-medium text-foreground">Notifications</span> to <span className="font-medium text-foreground">Allow</span>.</li>
+              <li>Reload this page, then tap "Turn on phone alerts".</li>
+            </ol>
+            <p className="mt-1.5 text-muted-foreground">
+              Meanwhile, this page still rings and shows a banner when a patient is waiting, as long as it stays open.
+            </p>
+          </div>
+        ) : (
+          <Button size="sm" className="mt-2" onClick={enable} disabled={busy}>
+            {busy ? "Turning on…" : "Turn on phone alerts"}
+          </Button>
+        )}
       </div>
       <button
         aria-label="Dismiss"
