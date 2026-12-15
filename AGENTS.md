@@ -1,5 +1,12 @@
 - Paid lab-scan reports: the full interpretation is readable only via the `get_scan_report` RPC once a scan is `paid`; status changes happen only in edge functions (`analyze-medical-scan`, `scan-payment`). Why: clients must never read or unlock paid content themselves.
 - Delivery progress reaches patients through a DB trigger copying `delivery_orders` rider/status into `pharmacy_orders`. Why: one source of truth regardless of which dashboard updates the delivery.
-- Render branding through the shared Logo component and its canonical uploaded asset; compact navigation uses its icon variant. Why: consistent branding without crowding narrow headers.
+- Render branding through the shared Logo component; its images are bundled files in `src/assets/brand/` (not CDN pointers) and compact navigation uses its icon variant. Why: the logo must also load in the native shell and on other hosts, and stay consistent.
 - Keep the native package identifier aligned with the explicitly approved rebranding configuration; synchronize native projects before release. Why: changing package identity requires a deliberate new native release.
 - Privileged edge handlers must bind target records to the caller or an approved care/facility relationship, and validate payment-derived access server-side. Why: service credentials must not bypass ownership checks.
+- `doctor_availability.day_of_week` is 0–6 with Sunday = 0; convert names through `src/lib/weekdays.ts`. Why: one numbering shared by doctor screens and booking.
+- Read `appointments` with `APPOINTMENT_COLUMNS` and `normalizeAppointment` from `src/lib/appointments.ts`. Why: the table stores date and time separately; screens expect one start time.
+- Consultation call signaling: the caller offers once subscribed, the answering side announces `ready`, and ICE is queued until the remote description is set (`useConsultationCall`). Why: either side may open the room first.
+- Chat uploads go to `chat-files` under `<userId>/<kind>/<parentId>/…` and are shared by signed link. Why: storage only lets users write inside their own folder.
+- Patient accounts are created only by the `registration-otp` function after the emailed code matches; it sends mail through the Resend connector gateway. Why: email ownership is proven before an account exists.
+- Ambassador enrolment, referral linking and payout requests go only through their database functions; referral credit comes from the consultation-completed trigger. Why: clients must not write earnings or bypass the withdrawal rules.
+- Rules the owner cares about live in small pure modules under `src/lib/` with a Vitest test beside them (Vitest 2 for Vite 5). Why: rules stay checkable without the backend.

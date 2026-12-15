@@ -10,12 +10,13 @@
 - [x] 1. Logo shows on phone, web and installed app, in light and dark mode.
 - [x] 2. Water schedule: a glass cannot be ticked before its scheduled time.
 - [x] 3. Gift welcome screen: uploaded image without background, speech bubble by her hand, "Let's proceed" after 3 seconds.
-- [ ] 4. Modern laboratory section.
-- [ ] 5. Modern pharmacy and logistics sections.
+- [x] 4. Modern laboratory section at /lab (tracking, test guide, result checker). No test booking with prices yet: needs the user's lab partners and price list.
+- [x] 5. Modern pharmacy ordering, delivery tracking, and pharmacy/logistics partner dashboards.
 - [x] 6. Lab checker / questions AI: user chose to keep the current AI (linsante-3.1-air-VL is not available).
-- [ ] 7. Patient registration in steps with emailed verification code (Resend). Sending to patients needs prescriblycare.com verified in Resend.
-- [ ] 8. Consultation section (Track 2): calls, chat uploads, in-call prescription, doctor appointments/patients/availability, doctor selection, doctor call alerts, prescription sync.
-- [ ] 9. Ambassador program (Track 3): join + rules, /ambassador dashboard, referral capture, payouts, landing teaser, /admin route, admin payouts tab.
+- [ ] 7. Patient registration in steps with emailed verification code (Resend). Built and deployed. Blocked: prescriblycare.com is not verified in the user's Resend account, so codes cannot be delivered yet.
+- [x] 8. Consultation section (Track 2) built: calls, chat uploads, in-call prescription, doctor appointments/patients/availability, doctor selection, doctor call alerts, prescription sync.
+- [ ] 8b. Verify a real patient–doctor call and the signed-in screens. Blocked: test-account creation was declined; needs a signed-in patient and doctor.
+- [x] 9. Ambassador program (Track 3): join + rules, /ambassador dashboard, referral capture, payouts, landing teaser, /admin route, admin payouts tab.
 - [ ] 10. Partner test accounts and end-to-end check. Blocked: awaiting three accessible email addresses from the user.
 
 - [x] Rename visible app, metadata, legal, notification, report, and partner portal branding to PrescriblyCare.
