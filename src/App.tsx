@@ -25,6 +25,7 @@ import Index from "./pages/Index";
 
 // Lazy-loaded pages
 const NotFound = lazy(() => import("./pages/NotFound"));
+const ReferralLanding = lazy(() => import("./pages/ReferralLanding"));
 const Support = lazy(() => import("./pages/Support"));
 const Login = lazy(() => import("./pages/Login").then(m => ({ default: m.Login })));
 const Register = lazy(() => import("./pages/Register").then(m => ({ default: m.Register })));
@@ -181,10 +182,11 @@ const App = () => (
               <Sonner />
               <PWAInstallPrompt />
               <OfflineIndicator />
-              <RealtimeNotifications />
-              <AIChatBubble />
-              <BroadcastPopup />
               <BrowserRouter>
+                {/* These show links, so they must sit inside the router. */}
+                <RealtimeNotifications />
+                <AIChatBubble />
+                <BroadcastPopup />
                 <ReferralCapture />
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
@@ -291,8 +293,8 @@ const App = () => (
                     <Route path="/doctor/earnings" element={<DoctorRoute><DoctorEarnings /></DoctorRoute>} />
 
                     {/* Admin Routes */}
-                    <Route path="/admin-dashboard" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
-                    <Route path="/admin" element={<Navigate to="/admin-dashboard" replace />} />
+                    <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
+                    <Route path="/admin-dashboard" element={<Navigate to="/admin" replace />} />
                     <Route path="/ambassador" element={<ProtectedRoute><AmbassadorDashboard /></ProtectedRoute>} />
                     <Route path="/lab" element={<PatientRoute><LabHub /></PatientRoute>} />
                     <Route path="/laboratory" element={<Navigate to="/lab" replace />} />
@@ -306,6 +308,8 @@ const App = () => (
                     <Route path="/herbal-profile" element={<HerbalRoute><HerbalProfile /></HerbalRoute>} />
                     <Route path="/herbal-earnings" element={<HerbalRoute><HerbalEarnings /></HerbalRoute>} />
 
+                    {/* Ambassador links: prescriblycare.com/PC-ADE82 (anything else here is "not found"). */}
+                    <Route path="/:refCode" element={<ReferralLanding />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </Suspense>

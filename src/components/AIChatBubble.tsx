@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { X, Send, Sparkles, Minus, Stethoscope, ShieldCheck, CalendarDays, Pill, Wallet, Activity, Moon, Droplets } from "lucide-react";
+import { X, Send, Bot, Minus, ShieldCheck, CalendarDays, Pill, Wallet, Activity, Moon, Droplets } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -139,7 +139,7 @@ export const AIChatBubble = () => {
             style={{ background: "linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))", boxShadow: "0 10px 30px -6px hsl(var(--primary) / 0.55)" }}
           >
             <span className="absolute inset-0 rounded-full ring-4 ring-primary/15" aria-hidden />
-            <Sparkles className="w-6 h-6" />
+            <Bot className="w-7 h-7" />
             <span className="absolute top-0.5 right-0.5 h-3.5 w-3.5 rounded-full border-2 border-card bg-emerald-500" aria-hidden>
               <span className="absolute inset-0 rounded-full bg-emerald-500 animate-ping opacity-60" />
             </span>
@@ -159,7 +159,7 @@ export const AIChatBubble = () => {
           >
             <div className="flex items-center gap-3">
               <div className="relative h-10 w-10 rounded-2xl bg-primary-foreground/20 backdrop-blur grid place-items-center">
-                <Stethoscope className="w-5 h-5" />
+                <Bot className="w-5 h-5" />
                 <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-primary bg-emerald-400" />
               </div>
               <div className="flex-1 min-w-0">
@@ -260,7 +260,7 @@ const AssistantRow = ({ children }: { children: React.ReactNode }) => (
       className="h-7 w-7 shrink-0 rounded-full grid place-items-center text-primary-foreground"
       style={{ background: "linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-glow)))" }}
     >
-      <Sparkles className="w-3.5 h-3.5" />
+      <Bot className="w-4 h-4" />
     </div>
     <div className="max-w-[80%] rounded-2xl rounded-bl-md bg-muted px-3.5 py-2 text-sm text-foreground">{children}</div>
   </div>

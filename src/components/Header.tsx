@@ -36,7 +36,7 @@ export const Header = () => {
   const goToDashboard = () => {
     const role = userProfile?.role;
     if (role === 'admin') {
-      navigate('/admin-dashboard');
+      navigate('/admin');
     } else if (role === 'doctor') {
       navigate('/doctor-dashboard');
     } else {

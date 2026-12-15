@@ -3,12 +3,20 @@ import { supabase } from "@/integrations/supabase/client";
 const KEY = "pc_referral_code";
 const CODE_RE = /^PC-[A-Z]{1,6}[0-9]{2,4}$/;
 
-/** Remember a ?ref=CODE link so it can be applied when the visitor signs up or books. */
+/** Returns the ambassador code in its stored form, or null when the text is not a code. */
+export function normalizeReferralCode(raw: string | null | undefined): string | null {
+  const code = raw?.trim().toUpperCase();
+  return code && CODE_RE.test(code) ? code : null;
+}
+
+export function storeReferralCode(code: string) {
+  try { localStorage.setItem(KEY, code); } catch { /* storage unavailable */ }
+}
+
+/** Older ?ref=CODE links still work: remember the code so it applies when the visitor signs up. */
 export function captureReferralFromUrl(search: string = window.location.search) {
-  const code = new URLSearchParams(search).get("ref")?.trim().toUpperCase();
-  if (code && CODE_RE.test(code)) {
-    try { localStorage.setItem(KEY, code); } catch { /* storage unavailable */ }
-  }
+  const code = normalizeReferralCode(new URLSearchParams(search).get("ref"));
+  if (code) storeReferralCode(code);
 }
 
 export const storedReferralCode = (): string | null => {

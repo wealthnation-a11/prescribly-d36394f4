@@ -8,6 +8,9 @@ import { z } from "npm:zod@3.23.8";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/resend";
 const FROM = "PrescriblyCare <no-reply@prescriblycare.com>";
+// Used only while prescriblycare.com is not yet verified with Resend. Resend delivers from this
+// sender to the Resend account owner's own address only, so the code still proves email ownership.
+const FALLBACK_FROM = "PrescriblyCare <onboarding@resend.dev>";
 const CODE_TTL_MINUTES = 10;
 const RESEND_COOLDOWN_SECONDS = 60;
 const MAX_SENDS_PER_HOUR = 5;
@@ -117,27 +120,39 @@ Deno.serve(async (req) => {
           <p>The code expires in ${CODE_TTL_MINUTES} minutes. If you didn't ask for it, you can ignore this email.</p>
           <p style="color:#64748b;font-size:12px">Doctor in your pocket</p>
         </div>`;
-      const res = await fetch(`${GATEWAY_URL}/emails`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${LOVABLE_API_KEY}`,
-          "X-Connection-Api-Key": RESEND_API_KEY,
-        },
-        body: JSON.stringify({
-          from: FROM,
-          to: [body.email],
-          subject: `${code} is your PrescriblyCare verification code`,
-          html,
-          text: `Your PrescriblyCare verification code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes.`,
-        }),
-      });
+      const sendFrom = (from: string) =>
+        fetch(`${GATEWAY_URL}/emails`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${LOVABLE_API_KEY}`,
+            "X-Connection-Api-Key": RESEND_API_KEY,
+          },
+          body: JSON.stringify({
+            from,
+            to: [body.email],
+            subject: `${code} is your PrescriblyCare verification code`,
+            html,
+            text: `Your PrescriblyCare verification code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes.`,
+          }),
+        });
+      let res = await sendFrom(FROM);
+      let domainPending = false;
+      if (res.status === 403) {
+        // The sending domain is not verified yet.
+        domainPending = true;
+        console.error(`Resend refused the sender domain [403]: ${await res.text()}`);
+        res = await sendFrom(FALLBACK_FROM);
+      }
       if (!res.ok) {
-        const details = await res.text();
-        console.error(`Resend request failed [${res.status}]: ${details}`);
+        console.error(`Resend request failed [${res.status}]: ${await res.text()}`);
         // Let the person retry straight away when the email never left.
         await admin.from("registration_otps").delete().eq("email", body.email);
-        return json({ error: "We couldn't send the verification email. Please try again shortly.", status: res.status, details }, 502);
+        return json({
+          error: domainPending
+            ? "Sign-up emails are not switched on yet for this address. Please try again later."
+            : "We couldn't send the verification email. Please try again shortly.",
+        }, 502);
       }
       return json({ success: true, expires_in_minutes: CODE_TTL_MINUTES });
     }

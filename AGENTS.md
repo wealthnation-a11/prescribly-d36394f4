@@ -16,3 +16,5 @@
 - The assistant chat (`ai-chatbot`) receives only the new question; history lives in `ai_chat_messages`, written by the server. Why: callers must not author assistant turns.
 - Secret Chats tables are readable only while `secret_chats_unlocked()` is true (set by `verify_secret_pin`). Why: the PIN must hold even against direct data requests.
 - Logs never contain symptoms, diagnoses, prescriptions or appointment details. Why: health data must not persist in logs or consoles.
+- Components that render router links or use router hooks (notifications, assistant bubble, popups) mount inside `BrowserRouter` in `src/App.tsx`. Why: a link outside the router crashes the whole screen.
+- Ambassador share links are `<origin>/<CODE>`, handled by the `/:refCode` route just above the catch-all; code format lives in `src/lib/referral.ts`. Why: single-segment paths that are not codes must still show Not Found.

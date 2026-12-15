@@ -30,6 +30,7 @@ import PartnerAccess from "@/pages/womens-health/PartnerAccess";
 import GiftOnboarding from "@/components/womens-health/GiftOnboarding";
 import PeriodTodayFlo from "@/components/womens-health/PeriodTodayFlo";
 import SecretChats from "@/pages/womens-health/SecretChats";
+import PregnancyNutrition from "@/components/womens-health/PregnancyNutrition";
 import { useQuery } from "@tanstack/react-query";
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -635,6 +636,7 @@ const WHProfile = () => {
 const PREGNANCY_TABS = [
   { to: "/womens-health/pregnancy", label: "Overview", end: true },
   { to: "/womens-health/pregnancy/baby-growth", label: "Baby Growth" },
+  { to: "/womens-health/pregnancy/nutrition", label: "Food Guide" },
   { to: "/womens-health/pregnancy/calendar", label: "Calendar" },
   { to: "/womens-health/pregnancy/health", label: "Health" },
   { to: "/womens-health/pregnancy/insights", label: "Insights" },
@@ -939,6 +941,17 @@ const BabyGrowthTimeline = () => {
   );
 };
 
+const PregnancyNutritionPage = () => {
+  const { profile: preg } = usePregnancyProfile();
+  const state = preg?.lmp_date || preg?.due_date ? computePregnancy({ lmpDate: preg.lmp_date, dueDate: preg.due_date }) : null;
+  return (
+    <WHLayout title="Pregnancy">
+      <TopTabs tabs={PREGNANCY_TABS} />
+      <PregnancyNutrition currentTrimester={state?.trimester} week={state?.week} />
+    </WHLayout>
+  );
+};
+
 // Pregnancy calendar / health / insights tabs (minimal)
 const PregnancyCalendar = () => (
   <WHLayout title="Pregnancy"><TopTabs tabs={PREGNANCY_TABS} /><MiniCalendar /></WHLayout>
@@ -978,6 +991,7 @@ const WHEntry = () => {
   const tiles = [
     { label: "Cycle Tracking", desc: "Period, ovulation & fertile window", Icon: Flower2, to: "/womens-health/home", grad: "linear-gradient(135deg, hsl(var(--wh-pink)/.18), hsl(var(--wh-pink)/.05))", color: "wh-pink" },
     { label: "Pregnancy", desc: "Week-by-week journey & milestones", Icon: Heart, to: "/womens-health/pregnancy", grad: "linear-gradient(135deg, hsl(var(--wh-purple)/.18), hsl(var(--wh-purple)/.05))", color: "wh-purple" },
+    { label: "Pregnancy Food Guide", desc: "What to eat at every stage for a healthy baby", Icon: Apple, to: "/womens-health/pregnancy/nutrition", grad: "linear-gradient(135deg, hsl(var(--wh-pink)/.18), hsl(var(--wh-pink)/.05))", color: "wh-pink" },
     { label: "Baby Growth", desc: "Size, development & timeline", Icon: Baby, to: "/womens-health/pregnancy/baby-growth", grad: "linear-gradient(135deg, hsl(var(--wh-blue)/.18), hsl(var(--wh-blue)/.05))", color: "wh-blue" },
     { label: "Insights", desc: "Your personal cycle patterns", Icon: Sparkles, to: "/womens-health/insights", grad: "linear-gradient(135deg, hsl(var(--wh-pink)/.18), hsl(var(--wh-pink)/.05))", color: "wh-pink" },
     { label: "Secret Chats", desc: "Private PIN-locked chat with Gift", Icon: Zap, to: "/womens-health/secret-chats", grad: "linear-gradient(135deg, hsl(var(--wh-purple)/.18), hsl(var(--wh-purple)/.05))", color: "wh-purple" },
@@ -1042,6 +1056,7 @@ const WomensHealth = () => {
       <Route path="pregnancy" element={<PregnancyOverview />} />
       <Route path="pregnancy/onboarding" element={<PregnancyOnboarding />} />
       <Route path="pregnancy/baby-growth" element={<BabyGrowthTimeline />} />
+      <Route path="pregnancy/nutrition" element={<PregnancyNutritionPage />} />
       <Route path="pregnancy/calendar" element={<PregnancyCalendar />} />
       <Route path="pregnancy/health" element={<PregnancyHealth />} />
       <Route path="pregnancy/insights" element={<PregnancyInsights />} />

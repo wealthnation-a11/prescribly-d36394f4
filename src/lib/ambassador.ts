@@ -16,7 +16,7 @@ export function milestone(completedPatients: number) {
   };
 }
 
-export const referralLink = (code: string, origin: string = window.location.origin) => `${origin}/?ref=${encodeURIComponent(code)}`;
+export const referralLink = (code: string, origin: string = window.location.origin) => `${origin}/${encodeURIComponent(code)}`;
 
 export const NIGERIAN_BANKS = [
   "Access Bank", "Citibank Nigeria", "Ecobank Nigeria", "Fidelity Bank", "First Bank of Nigeria", "First City Monument Bank (FCMB)",

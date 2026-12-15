@@ -33,7 +33,7 @@ const Dashboard = () => {
 
   // Redirect based on role
   if (isAdmin) {
-    return <Navigate to="/admin-dashboard" replace />;
+    return <Navigate to="/admin" replace />;
   }
   
   if (isDoctor) {
