@@ -1,5 +1,10 @@
 # Current tasks
 
+## Single doctor sign-in portal
+- [x] Doctor selection opens the dedicated doctor portal directly instead of a duplicate patient-page form.
+- [x] Remove the doctor emblem from that portal, leaving the approved PrescriblyCare logo.
+- [x] Verified one-click doctor navigation, doctor page reload, patient return, and logo-only portal header in the running app; compilation passed. Existing preview offline-support warnings remain outside this change.
+
 ## Patient sign-in access flash
 - [x] Remove the redundant dashboard access-denied notice while preserving the shared patient access guard.
 - [x] Verified a real signed-in patient's dashboard entry and reload without an access-denied flash; four regression tests cover role loading, both patient roles, and doctor/admin redirects. Existing preview service-worker and daily-tip warnings are outside this fix.

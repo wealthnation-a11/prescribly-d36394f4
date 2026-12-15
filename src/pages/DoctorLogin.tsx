@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useToast } from "@/hooks/use-toast";
-import { Stethoscope, Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
 export const DoctorLogin = () => {
@@ -88,9 +88,6 @@ export const DoctorLogin = () => {
         <div className="text-center mb-8">
           <div className="flex justify-center mb-6">
             <Logo size="lg" priority onDark />
-          </div>
-          <div className="mx-auto w-20 h-20 bg-gradient-to-br from-teal-400 to-sky-500 rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-teal-500/40 ring-4 ring-teal-400/20">
-            <Stethoscope className="w-10 h-10 text-white" />
           </div>
           <h1 className="text-3xl font-bold text-white mb-2">Doctor Portal</h1>
           <p className="text-teal-100/80">Sign in to access your professional dashboard</p>

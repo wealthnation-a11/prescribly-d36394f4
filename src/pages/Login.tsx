@@ -14,7 +14,6 @@ import { Logo } from "@/components/Logo";
 
 export const Login = () => {
   const { t } = useTranslation();
-  const [userType, setUserType] = useState<"patient" | "doctor">("patient");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -25,16 +24,6 @@ export const Login = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Block doctors from logging in through patient login
-    if (userType === "doctor") {
-      toast({
-        title: "Access Denied",
-        description: "Doctors must use the Doctor Login section.",
-        variant: "destructive",
-      });
-      return;
-    }
     
     setLoading(true);
 
@@ -89,20 +78,21 @@ export const Login = () => {
           {/* User Type Selection */}
           <div className="flex space-x-2">
             <Button
-              variant={userType === "patient" ? "default" : "outline"}
+              variant="default"
               className="flex-1 flex items-center space-x-2"
-              onClick={() => setUserType("patient")}
             >
               <User className="w-4 h-4" />
               <span>I am a Patient</span>
             </Button>
             <Button
-              variant={userType === "doctor" ? "default" : "outline"}
+              asChild
+              variant="outline"
               className="flex-1 flex items-center space-x-2"
-              onClick={() => setUserType("doctor")}
             >
-              <Stethoscope className="w-4 h-4" />
-              <span>I am a Doctor</span>
+              <Link to="/doctor-login">
+                <Stethoscope className="w-4 h-4" />
+                <span>I am a Doctor</span>
+              </Link>
             </Button>
           </div>
         </CardHeader>
@@ -176,21 +166,6 @@ export const Login = () => {
                   Register as Patient
                 </Link>
               </div>
-              
-              
-              {userType === "doctor" && (
-                <div className="mt-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
-                  <p className="text-sm text-amber-800 font-medium mb-2">
-                    🚫 Doctors must use the Doctor Login section
-                  </p>
-                  <Link 
-                    to="/doctor-login" 
-                    className="text-amber-700 hover:underline font-medium text-sm inline-flex items-center gap-1"
-                  >
-                    Go to Doctor Login →
-                  </Link>
-                </div>
-              )}
             </TabsContent>
           </Tabs>
         </CardContent>

@@ -34,3 +34,4 @@
 - Checkout charges the server's exact price and returns only to an exact host allowlist, with no tolerance and no wildcard subdomains. Why: a caller must not set their own price or land on another site.
 - A consultation completes only when a server-recorded start precedes its end, and prescriptions require an approved doctor. Why: earnings and treatment must follow a real encounter.
 - Patient dashboard access is resolved by PatientRoute/ProtectedRoute; do not add a second asynchronous role gate inside UserDashboard. Why: repeated lookups flash false access denial and remount the dashboard during sign-in.
+- Doctor selection on patient sign-in links directly to the dedicated doctor login page; keep doctor authentication there. Why: avoids duplicate forms and a second portal-selection step.
