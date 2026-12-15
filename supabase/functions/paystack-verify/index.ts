@@ -133,7 +133,25 @@ serve(async (req) => {
       if (subError) throw subError;
     } else if (type === 'consultation') {
       // Consultation payments require the linked doctor from the checkout metadata.
-      const doctorId = metadata.doctor_id;
+      let doctorId = metadata.doctor_id;
+      let appointmentId: string | null = null;
+      if (metadata.appointment_id) {
+        // The appointment must belong to the paying account; its doctor is taken from the record.
+        const { data: appointment } = await supabase
+          .from('appointments')
+          .select('id, doctor_id')
+          .eq('id', String(metadata.appointment_id))
+          .eq('patient_id', user_id)
+          .maybeSingle();
+        if (!appointment) {
+          return new Response(
+            JSON.stringify({ status: false, message: 'Appointment not found for this account' }),
+            { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        appointmentId = appointment.id;
+        doctorId = appointment.doctor_id;
+      }
       if (!doctorId) {
         throw new Error('Consultation payment is missing doctor details');
       }
@@ -142,7 +160,7 @@ serve(async (req) => {
         .insert({
           patient_id: user_id,
           doctor_id: doctorId,
-          appointment_id: metadata.appointment_id || null,
+          appointment_id: appointmentId,
           amount,
           status: 'completed',
           currency: metadata.currency || 'NGN',

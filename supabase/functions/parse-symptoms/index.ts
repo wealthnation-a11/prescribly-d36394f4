@@ -40,7 +40,7 @@ serve(async (req) => {
     }
 
     const { text, locale } = validation.data;
-    console.log('Parsing symptoms for text:', text);
+    // Symptom text is health information and is never written to logs.
 
     const normalizedText = text.toLowerCase().trim();
     const tokens = normalizedText.split(/\s+/);
@@ -118,7 +118,7 @@ serve(async (req) => {
       .sort((a, b) => b.score - a.score)
       .slice(0, 10);
 
-    console.log(`Found ${uniqueSymptoms.length} symptoms for input: ${text}`);
+    console.log(`Found ${uniqueSymptoms.length} symptoms`);
 
     return new Response(
       JSON.stringify({ symptoms: uniqueSymptoms }),

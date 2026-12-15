@@ -6,7 +6,13 @@
 - `doctor_availability.day_of_week` is 0–6 with Sunday = 0; convert names through `src/lib/weekdays.ts`. Why: one numbering shared by doctor screens and booking.
 - Read `appointments` with `APPOINTMENT_COLUMNS` and `normalizeAppointment` from `src/lib/appointments.ts`. Why: the table stores date and time separately; screens expect one start time.
 - Consultation call signaling: the caller offers once subscribed, the answering side announces `ready`, and ICE is queued until the remote description is set (`useConsultationCall`). Why: either side may open the room first.
-- Chat uploads go to `chat-files` under `<userId>/<kind>/<parentId>/…` and are shared by signed link. Why: storage only lets users write inside their own folder.
+- Chat uploads go to `chat-files` under `<userId>/<kind>/<parentId>/…`; messages store a `chat-files:<path>` reference and viewers get a link of at most one hour through `src/lib/chatFiles.ts`. Why: storage only lets users write inside their own folder, and access must follow current participation.
 - Patient accounts are created only by the `registration-otp` function after the emailed code matches; it sends mail through the Resend connector gateway. Why: email ownership is proven before an account exists.
 - Ambassador enrolment, referral linking and payout requests go only through their database functions; referral credit comes from the consultation-completed trigger. Why: clients must not write earnings or bypass the withdrawal rules.
 - Rules the owner cares about live in small pure modules under `src/lib/` with a Vitest test beside them (Vitest 2 for Vite 5). Why: rules stay checkable without the backend.
+- Edge functions decide admin rights from `user_roles`, never `profiles.role`. Why: removing an admin must take effect at once.
+- Approval, verification, free-access, consultation status, order totals and order progress are enforced by `guard_*` database triggers; app code never sets them for non-admins. Why: the browser cannot be trusted with them.
+- Payment confirmation looks up the provider only by a reference the server issued to that caller (`tx_ref`), never by a caller-supplied transaction id. Why: callers must not probe other people's payments.
+- The assistant chat (`ai-chatbot`) receives only the new question; history lives in `ai_chat_messages`, written by the server. Why: callers must not author assistant turns.
+- Secret Chats tables are readable only while `secret_chats_unlocked()` is true (set by `verify_secret_pin`). Why: the PIN must hold even against direct data requests.
+- Logs never contain symptoms, diagnoses, prescriptions or appointment details. Why: health data must not persist in logs or consoles.

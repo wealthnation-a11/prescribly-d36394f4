@@ -52,13 +52,15 @@ serve(async (req) => {
       });
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
+    // Admin rights come from the protected roles table, so a removed admin loses access at once.
+    const { data: adminRole } = await supabase
+      .from('user_roles')
       .select('role')
       .eq('user_id', user.id)
-      .single();
+      .eq('role', 'admin')
+      .maybeSingle();
 
-    if (profile?.role !== 'admin') {
+    if (!adminRole) {
       return new Response(JSON.stringify({ error: 'Admin access required' }), {
         status: 403,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }

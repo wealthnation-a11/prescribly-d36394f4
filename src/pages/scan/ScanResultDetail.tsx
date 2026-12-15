@@ -60,7 +60,7 @@ export default function ScanResultDetail() {
     (async () => {
       setVerifying(true);
       const { data, error } = await supabase.functions.invoke("scan-payment", {
-        body: { action: "verify", scan_id: id, transaction_id: tx },
+        body: { action: "verify", scan_id: id, tx_ref: params.get("tx_ref") ?? undefined },
       });
       setVerifying(false);
       setParams({});

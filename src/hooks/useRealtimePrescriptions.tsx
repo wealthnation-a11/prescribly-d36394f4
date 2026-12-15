@@ -35,7 +35,6 @@ export const useRealtimePrescriptions = (role: 'doctor' | 'patient') => {
           filter: role === 'doctor' ? `doctor_id=eq.${user.id}` : `patient_id=eq.${user.id}`
         },
         (payload) => {
-          console.log(`${role} prescription change:`, payload);
           
           const prescription = payload.new as PrescriptionUpdate;
           

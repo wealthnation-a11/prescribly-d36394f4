@@ -34,7 +34,6 @@ export const useRealtimeAppointments = (role: 'doctor' | 'patient') => {
           filter: role === 'doctor' ? `doctor_id=eq.${user.id}` : `patient_id=eq.${user.id}`
         },
         (payload) => {
-          console.log(`${role} appointment change:`, payload);
           
           const appointment = payload.new as AppointmentUpdate;
           

@@ -126,7 +126,7 @@ serve(async (req) => {
       
       symptoms = validation.data.symptoms;
       conditionId = validation.data.conditionId || null;
-      console.log('Getting drug recommendations for symptoms:', symptoms);
+      console.log('Getting drug recommendations for symptoms');
     } else {
       // Legacy GET approach with condition ID
       const url = new URL(req.url);
@@ -328,7 +328,7 @@ async function getDrugRecommendationsFromSymptoms(symptoms: string[], supabase) 
     index === self.findIndex(d => d.name === drug.name)
   );
 
-  console.log(`Found ${uniqueDrugs.length} drug recommendations for symptoms:`, symptoms);
+  console.log(`Found ${uniqueDrugs.length} drug recommendations`);
   
   return uniqueDrugs;
 }

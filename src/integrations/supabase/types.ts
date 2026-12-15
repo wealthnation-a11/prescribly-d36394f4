@@ -3306,6 +3306,22 @@ export type Database = {
         }
         Relationships: []
       }
+      secret_chat_unlocks: {
+        Row: {
+          expires_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       shopping_cart: {
         Row: {
           created_at: string
@@ -4354,8 +4370,13 @@ export type Database = {
           points: number
         }[]
       }
+      can_send_message: { Args: { _receiver: string }; Returns: boolean }
       can_view_women_data: { Args: { _owner: string }; Returns: boolean }
       claim_referral: { Args: { _code: string }; Returns: boolean }
+      claim_verified_partner_invites: {
+        Args: { _user_id: string }
+        Returns: undefined
+      }
       compute_eod_summary: {
         Args: { _date?: string; _user_id: string }
         Returns: {
@@ -4452,6 +4473,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      lock_secret_chats: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       my_logistics_company_id: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4505,6 +4530,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      secret_chats_unlocked: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       set_secret_pin: { Args: { _pin: string }; Returns: boolean }
       shares_care_relationship: {

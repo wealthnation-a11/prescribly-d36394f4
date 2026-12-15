@@ -185,6 +185,7 @@ export default function ConsultationFlow() {
     const pendingId = localStorage.getItem("consultation_flow_session");
     const status = params.get("status");
     const txId = params.get("transaction_id");
+    const txRef = params.get("tx_ref");
     if (pendingId && (status === "successful" || status === "completed")) {
       setSessionId(pendingId);
       localStorage.removeItem("consultation_flow_session");
@@ -203,7 +204,7 @@ export default function ConsultationFlow() {
             // the URL status alone is never trusted.
             const { data: verifyData, error: verifyError } = await supabase.functions.invoke(
               "flutterwave-verify",
-              { body: { transaction_id: txId } }
+              { body: { transaction_id: txId, tx_ref: txRef } }
             );
             if (verifyError || !verifyData?.status) {
               toast.error("We could not confirm your payment. If you were charged, contact support.");

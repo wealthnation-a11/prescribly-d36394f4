@@ -105,7 +105,15 @@ serve(async (req) => {
       }
       
       // Handle consultation payment
-      if (metadata.type === 'consultation' && metadata.appointment_id) {
+      // The appointment must belong to the account that paid.
+      const { data: paidAppointment } = (metadata.type === 'consultation' && metadata.appointment_id && metadata.user_id)
+        ? await supabase.from('appointments').select('id')
+            .eq('id', metadata.appointment_id).eq('patient_id', metadata.user_id).maybeSingle()
+        : { data: null };
+      if (metadata.type === 'consultation' && metadata.appointment_id && !paidAppointment) {
+        console.error('Consultation payment ignored: appointment does not belong to the payer');
+      }
+      if (metadata.type === 'consultation' && metadata.appointment_id && paidAppointment) {
         const { error: consultationError } = await supabase
           .from('consultation_payments')
           .insert({
@@ -127,7 +135,8 @@ serve(async (req) => {
         await supabase
           .from('appointments')
           .update({ status: 'scheduled' })
-          .eq('id', metadata.appointment_id);
+          .eq('id', metadata.appointment_id)
+          .eq('patient_id', metadata.user_id);
       }
 
       // Handle order payment

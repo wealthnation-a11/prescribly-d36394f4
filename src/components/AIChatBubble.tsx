@@ -72,7 +72,8 @@ export const AIChatBubble = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session?.access_token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
-        body: JSON.stringify({ messages: next }),
+        // Only the new question is sent; the server keeps the rest of the conversation.
+        body: JSON.stringify({ message: text, new_conversation: messages.length === 0 }),
       });
 
       if (resp.status === 429) { toast({ title: "Slow down", description: "Too many requests, try again shortly." }); setLoading(false); return; }

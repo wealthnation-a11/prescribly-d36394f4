@@ -64,11 +64,12 @@ serve(async (req) => {
     }
     const { symptoms, demographicInfo, answers, user_id, session_id } = validation.data;
     
-    console.log('Processing diagnosis request:', { symptoms, demographicInfo, answers, user_id, session_id });
+    // Health details in the request are never written to logs.
+    console.log('Processing diagnosis request');
 
     // Parse symptoms into normalized array
     const normalizedSymptoms = parseSymptoms(symptoms);
-    console.log('Normalized symptoms:', normalizedSymptoms);
+    console.log(`Normalized ${normalizedSymptoms.length} symptoms`);
 
     // Check for emergency patterns first
     const emergencyAlert = checkEmergencyPatterns(normalizedSymptoms);

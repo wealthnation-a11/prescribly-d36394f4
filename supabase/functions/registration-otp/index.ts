@@ -158,6 +158,8 @@ Deno.serve(async (req) => {
       email: body.email,
       password: body.password,
       email_confirm: true,
+      // Marks that this email was proven with the emailed code (not editable by the user).
+      app_metadata: { email_code_verified: true },
       user_metadata: { first_name: body.first_name, last_name: body.last_name, phone: body.phone, role: "patient" },
     });
     if (createErr || !created.user) {
@@ -169,6 +171,9 @@ Deno.serve(async (req) => {
       );
     }
     await admin.from("profiles").update({ gender: body.gender, phone: body.phone }).eq("user_id", created.user.id);
+    // Link any partner invitation sent to this proven email address.
+    const { error: claimErr } = await admin.rpc("claim_verified_partner_invites", { _user_id: created.user.id });
+    if (claimErr) console.error("partner invite link failed", claimErr.message);
     await admin.from("registration_otps").delete().eq("email", body.email);
     return json({ success: true });
   } catch (err) {

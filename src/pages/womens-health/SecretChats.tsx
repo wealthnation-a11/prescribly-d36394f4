@@ -41,6 +41,18 @@ const SecretChats = () => {
     })();
   }, [user]);
 
+  // Lock the chats again on the server when leaving this screen.
+  useEffect(() => {
+    return () => { (supabase as any).rpc("lock_secret_chats").then(() => {}, () => {}); };
+  }, []);
+
+  // The server only releases chats for a limited time after the PIN; ask for it again when that ends.
+  const relock = () => {
+    setUnlocked(false);
+    setMessages([]);
+    toast({ title: "Enter your PIN again", description: "Secret Chats locked for your privacy." });
+  };
+
   // Load sessions after unlock
   useEffect(() => {
     if (!unlocked || !user) return;
@@ -110,7 +122,8 @@ const SecretChats = () => {
     if (!body || !sid || !user) return;
     setInput(""); setSending(true);
     const userRow = { session_id: sid, user_id: user.id, role: "user" as const, content: body };
-    const { data: inserted } = await (supabase as any).from("secret_chat_messages").insert(userRow).select("*").single();
+    const { data: inserted, error: insertError } = await (supabase as any).from("secret_chat_messages").insert(userRow).select("*").single();
+    if (insertError || !inserted) { setSending(false); setInput(body); relock(); return; }
     setMessages(m => [...m, inserted]);
     setTimeout(() => scrollRef.current?.scrollTo({ top: 999999, behavior: "smooth" }), 20);
     try {
@@ -120,6 +133,7 @@ const SecretChats = () => {
       const answer = (data as any)?.text ?? "";
       const asstRow = { session_id: sid, user_id: user.id, role: "assistant" as const, content: answer };
       const { data: asstInserted } = await (supabase as any).from("secret_chat_messages").insert(asstRow).select("*").single();
+      if (!asstInserted) { relock(); return; }
       setMessages(m => [...m, asstInserted]);
       await (supabase as any).from("secret_chat_sessions").update({ updated_at: new Date().toISOString(), title: sessions.find(s => s.id === sid)?.title || body.slice(0, 40) }).eq("id", sid);
     } catch (e: any) {

@@ -78,6 +78,13 @@
       "when": 1797330591100,
       "tag": "0010_track2_registration_ambassador_foundations",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797333053333,
+      "tag": "0011_security_hardening_selected_findings",
+      "breakpoints": true
     }
   ]
 }

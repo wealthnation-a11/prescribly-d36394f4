@@ -8,8 +8,9 @@ const corsHeaders = {
 }
 
 const verifySchema = z.object({
-  transaction_id: z.union([z.string(), z.number()]).transform(String),
-  tx_ref: z.string().optional(),
+  // Accepted for older app versions; the lookup never uses it.
+  transaction_id: z.union([z.string(), z.number()]).optional(),
+  tx_ref: z.string().min(1).max(160),
 })
 
 serve(async (req) => {
@@ -53,16 +54,23 @@ serve(async (req) => {
       })
     }
 
-    const { transaction_id } = validation.data
+    // Only payment references issued to this account are ever looked up.
+    const { tx_ref } = validation.data
+    const ownRef = new RegExp(`^flw-[a-z_]+-${user.id}-\\d{10,16}$`)
+    if (!ownRef.test(tx_ref)) {
+      return new Response(JSON.stringify({ status: false, message: 'Payment could not be confirmed' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
 
     const flutterwaveSecret = Deno.env.get('FLUTTERWAVE_SECRET_KEY')
     if (!flutterwaveSecret) {
       throw new Error('Payment provider not configured')
     }
 
-    console.log('Verifying Flutterwave transaction:', transaction_id)
 
-    const response = await fetch(`https://api.flutterwave.com/v3/transactions/${transaction_id}/verify`, {
+    const response = await fetch(`https://api.flutterwave.com/v3/transactions/verify_by_reference?tx_ref=${encodeURIComponent(tx_ref)}`, {
       method: 'GET',
       headers: {
         Authorization: `Bearer ${flutterwaveSecret}`,
@@ -96,7 +104,7 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403,
       })
     }
-    if (validation.data.tx_ref && validation.data.tx_ref !== txData.tx_ref) {
+    if (tx_ref !== txData.tx_ref) {
       return new Response(JSON.stringify({ status: false, message: 'Payment reference does not match' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403,
       })

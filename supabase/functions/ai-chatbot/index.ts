@@ -7,12 +7,19 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// The browser sends only the person's new question. Earlier turns, including the
+// assistant's replies, are kept on the server so a caller cannot write them.
 const Body = z.object({
+  message: z.string().min(1).max(4000).optional(),
+  new_conversation: z.boolean().optional(),
+  // Older app versions send the whole transcript; only its last user message is used.
   messages: z.array(z.object({
-    role: z.enum(["user", "assistant", "system"]),
-    content: z.string().min(1).max(4000),
-  })).min(1).max(40),
+    role: z.string().max(20),
+    content: z.string().max(4000),
+  })).max(40).optional(),
 });
+
+const HISTORY_LIMIT = 20;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -31,9 +38,24 @@ serve(async (req) => {
 
     const parsed = Body.safeParse(await req.json());
     if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid input" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    // Callers may not inject their own system-level instructions.
-    const userMessages = parsed.data.messages.filter((m) => m.role !== "system");
-    if (userMessages.length === 0) return new Response(JSON.stringify({ error: "Invalid input" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const legacyUser = (parsed.data.messages ?? []).filter((m) => m.role === "user" && m.content.trim());
+    const question = (parsed.data.message ?? legacyUser[legacyUser.length - 1]?.content ?? "").trim();
+    if (!question) return new Response(JSON.stringify({ error: "Invalid input" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const startFresh = parsed.data.new_conversation ?? (parsed.data.message === undefined && legacyUser.length <= 1);
+
+    const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    if (startFresh) await admin.from("ai_chat_messages").delete().eq("user_id", user.id);
+    const { data: past } = startFresh ? { data: [] as { role: string; content: string }[] } : await admin
+      .from("ai_chat_messages")
+      .select("role, content, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(HISTORY_LIMIT);
+    const history = (past ?? []).reverse()
+      .filter((m) => m.role === "user" || m.role === "assistant")
+      .map((m) => ({ role: m.role, content: m.content }));
+    await admin.from("ai_chat_messages").insert({ user_id: user.id, role: "user", content: question });
+    const userMessages = [...history, { role: "user", content: question }];
 
     // Fetch dashboard context (compact)
     const [{ data: appts }, { data: rx }, { data: pays }] = await Promise.all([
@@ -76,7 +98,36 @@ ${context}`;
       return new Response(JSON.stringify({ error: "AI gateway error" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    return new Response(r.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+    // Pass the stream through unchanged while collecting the reply, then store it.
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let reply = "";
+    const collect = (chunk: string) => {
+      buffer += chunk;
+      let nl: number;
+      while ((nl = buffer.indexOf("\n")) !== -1) {
+        const line = buffer.slice(0, nl).replace(/\r$/, "");
+        buffer = buffer.slice(nl + 1);
+        if (!line.startsWith("data: ")) continue;
+        const payload = line.slice(6).trim();
+        if (payload === "[DONE]") continue;
+        try { reply += JSON.parse(payload).choices?.[0]?.delta?.content ?? ""; } catch { /* partial line */ }
+      }
+    };
+    const saved = new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        collect(decoder.decode(chunk, { stream: true }));
+        controller.enqueue(chunk);
+      },
+      async flush() {
+        collect("\n");
+        if (reply.trim()) {
+          await admin.from("ai_chat_messages").insert({ user_id: user.id, role: "assistant", content: reply.slice(0, 20000) });
+        }
+      },
+    });
+
+    return new Response(r.body!.pipeThrough(saved), { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
   } catch (e) {
     console.error("ai-chatbot error", e);
     return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });

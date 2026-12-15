@@ -1,3 +1,4 @@
+import { chatFileRef, useChatFileUrl } from "@/lib/chatFiles";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,33 @@ function dayLabel(iso: string) {
   if (d.toDateString() === today.toDateString()) return "Today";
   if (d.toDateString() === yest.toDateString()) return "Yesterday";
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+function ChatImage({ value, onOpen }: { value: string; onOpen: (url: string) => void }) {
+  const url = useChatFileUrl(value);
+  if (!url) return <div className="mb-1 h-32 w-44 rounded-lg bg-black/10 animate-pulse" aria-label="Loading image" />;
+  return (
+    <button onClick={() => onOpen(url)} className="block mb-1">
+      <img src={url} alt="Shared in consultation" loading="lazy" className="rounded-lg max-h-56 object-cover" />
+    </button>
+  );
+}
+
+function ChatFileLink({ value, mine }: { value: string; mine: boolean }) {
+  const url = useChatFileUrl(value);
+  return (
+    <a
+      href={url ?? undefined}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-disabled={!url}
+      className="flex items-center gap-2 mb-1 rounded-lg px-2 py-2 underline-offset-2 hover:underline"
+      style={{ backgroundColor: mine ? "rgba(255,255,255,.15)" : CT.gray }}
+    >
+      <FileText className="w-5 h-5 shrink-0" />
+      <span className="text-sm break-all">Open document</span>
+    </a>
+  );
 }
 
 export function RealtimeChat({ kind, parentId, myRole, disabled, headerSlot, className, onWritePrescription }: Props) {
@@ -211,22 +239,18 @@ export function RealtimeChat({ kind, parentId, myRole, disabled, headerSlot, cla
       const blob = isImage ? await compressImage(file) : file;
       setProgress(45);
       const ext = isImage ? "jpg" : (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
-      // Files live in the sender's own private folder; the other participant opens them through the signed link.
+      // Files live in the sender's own private folder; participants open them through short-lived links.
       const path = `${userId}/${kind}/${parentId}/${crypto.randomUUID()}.${ext}`;
       const { error: upErr } = await supabase.storage
         .from("chat-files")
         .upload(path, blob, { contentType: isImage ? "image/jpeg" : file.type || "application/octet-stream", upsert: false });
       if (upErr) throw upErr;
-      setProgress(75);
-      const { data: signed, error: signErr } = await supabase.storage
-        .from("chat-files")
-        .createSignedUrl(path, 60 * 60 * 24 * 365);
-      if (signErr || !signed?.signedUrl) throw signErr ?? new Error("no link");
       setProgress(90);
       await insertMessage({
         message_type: isImage ? "image" : "file",
         content: isImage ? caption || null : caption ? `${file.name}\n${caption}` : file.name,
-        image_url: signed.signedUrl,
+        // Only the private file reference is stored; each viewer gets a fresh short-lived link.
+        image_url: chatFileRef(path),
       });
       setProgress(100);
       setPending(null);
@@ -341,26 +365,10 @@ export function RealtimeChat({ kind, parentId, myRole, disabled, headerSlot, cla
                     }}
                   >
                     {m.message_type === "image" && m.image_url && (
-                      <button onClick={() => setViewer(m.image_url!)} className="block mb-1">
-                        <img
-                          src={m.image_url}
-                          alt="Shared in consultation"
-                          loading="lazy"
-                          className="rounded-lg max-h-56 object-cover"
-                        />
-                      </button>
+                      <ChatImage value={m.image_url} onOpen={setViewer} />
                     )}
                     {m.message_type === "file" && m.image_url && (
-                      <a
-                        href={m.image_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center gap-2 mb-1 rounded-lg px-2 py-2 underline-offset-2 hover:underline"
-                        style={{ backgroundColor: mine ? "rgba(255,255,255,.15)" : CT.gray }}
-                      >
-                        <FileText className="w-5 h-5 shrink-0" />
-                        <span className="text-sm break-all">Open document</span>
-                      </a>
+                      <ChatFileLink value={m.image_url} mine={mine} />
                     )}
                     {m.message_type === "prescription" && parsePrescription(m.content) ? (
                       (() => {

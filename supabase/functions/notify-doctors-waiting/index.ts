@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
 
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const { data: s } = await admin.from('consultation_sessions')
-      .select('id, patient_id, doctor_id, mode, symptoms, status, is_emergency')
+      .select('id, patient_id, doctor_id, mode, status, is_emergency')
       .eq('id', parsed.data.session_id).maybeSingle();
     if (!s || s.patient_id !== user.id) return json({ error: 'Not found' }, 404);
     if (!['waiting', 'paid'].includes(s.status)) return json({ sent: 0, reason: 'not waiting' });
@@ -35,10 +35,10 @@ Deno.serve(async (req) => {
     }
     if (!targets.length) return json({ sent: 0 });
 
-    const { data: p } = await admin.from('profiles').select('first_name').eq('user_id', user.id).maybeSingle();
     const mode = s.mode === 'video' ? 'Video' : s.mode === 'voice' ? 'Voice' : 'Chat';
     const title = s.is_emergency ? '🚨 URGENT patient waiting' : '🩺 Patient waiting for you';
-    const body = `${p?.first_name ?? 'A patient'} • ${mode} • ${(s.symptoms ?? 'General consultation').slice(0, 80)}`;
+    // Fixed wording only: nothing the patient typed is sent to doctors' devices.
+    const body = `${mode} consultation request. Open PrescriblyCare to respond.`;
     const link = '/doctor-consultations';
 
     webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT')!, Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
