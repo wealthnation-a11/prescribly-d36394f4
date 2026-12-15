@@ -12,7 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useWomensProfile } from "@/hooks/useWomensProfile";
 import WHLayout from "@/components/womens-health/WHLayout";
-import giftWelcome from "@/assets/gift-welcome.png.asset.json";
+import giftWelcomeImg from "@/assets/gift-welcome.png";
 
 type Step = "welcome" | "dates" | "length" | "analyzing" | "done";
 
@@ -138,6 +138,7 @@ const GiftOnboarding = ({ onFinished }: Props) => {
 /** Welcome screen: Gift waves, a speech bubble sits by her raised hand, and the button appears after 3 seconds. */
 const GiftWelcome = ({ onProceed }: { onProceed: () => void }) => {
   const [ready, setReady] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 3000);
     return () => clearTimeout(t);
@@ -161,17 +162,26 @@ const GiftWelcome = ({ onProceed }: { onProceed: () => void }) => {
           <span className="absolute -bottom-2 left-8 h-4 w-4 rotate-45 bg-white ring-1 ring-wh-pink/30 [clip-path:polygon(100%_0,100%_100%,0_100%)]" />
         </motion.div>
 
-        <motion.img
-          src={giftWelcome.url}
-          alt="Gift waving hello"
-          width={900}
-          height={925}
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: [0, -6, 0] }}
-          transition={{ opacity: { duration: 0.5 }, y: { duration: 3, repeat: Infinity, ease: "easeInOut" } }}
-          className="w-full h-auto select-none drop-shadow-xl"
-          draggable={false}
-        />
+        {imgFailed ? (
+          <div className="mx-auto mt-10 flex h-52 w-52 items-center justify-center rounded-full bg-wh-pink/10 ring-1 ring-wh-pink/25">
+            <Sparkles className="h-20 w-20 text-wh-pink" aria-hidden="true" />
+          </div>
+        ) : (
+          <motion.img
+            src={giftWelcomeImg}
+            alt="Gift waving hello"
+            width={900}
+            height={925}
+            loading="eager"
+            decoding="async"
+            onError={() => setImgFailed(true)}
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: [0, -6, 0] }}
+            transition={{ opacity: { duration: 0.5 }, y: { duration: 3, repeat: Infinity, ease: "easeInOut" } }}
+            className="w-full h-auto select-none drop-shadow-xl"
+            draggable={false}
+          />
+        )}
       </div>
 
       <div className="h-14 w-full mt-4">
