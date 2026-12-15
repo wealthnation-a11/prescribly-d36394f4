@@ -1,5 +1,9 @@
 # Current tasks
 
+## Patient sign-in access flash
+- [x] Remove the redundant dashboard access-denied notice while preserving the shared patient access guard.
+- [x] Verified a real signed-in patient's dashboard entry and reload without an access-denied flash; four regression tests cover role loading, both patient roles, and doctor/admin redirects. Existing preview service-worker and daily-tip warnings are outside this fix.
+
 ## Track 1: Patient dashboard and notification fixes
 - [x] Correct total consultation and next appointment metrics across appointments and consultation sessions.
 - [x] Correct patient recent activity feeds for prescriptions, diagnostics, and appointments.

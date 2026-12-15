@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUserRole } from "@/hooks/useUserRole";
 import { useSubscription } from "@/hooks/useSubscription";
 import { SubscriptionCountdownTimer } from "@/components/SubscriptionCountdownTimer";
 import { SubscriptionRenewalCelebration } from "@/components/SubscriptionRenewalCelebration";
@@ -53,7 +52,6 @@ import { useEndOfDaySummary } from "@/hooks/useEndOfDaySummary";
 
 export const UserDashboard = () => {
   const { user, userProfile } = useAuth();
-  const { role } = useUserRole();
   const { stats, loading: statsLoading, error } = useUserDashboardStats();
   const { subscription, hasActiveSubscription, getDaysUntilExpiry, loading: subscriptionLoading, isLegacyUser } = useSubscription();
   const [runTour, setRunTour] = useState(false);
@@ -314,22 +312,8 @@ export const UserDashboard = () => {
     ];
   };
 
-  if (role !== 'patient') {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-secondary/5 to-accent/5 p-6">
-        <div className="max-w-4xl mx-auto">
-          <Card className="text-center">
-            <CardHeader>
-              <CardTitle>Access Denied</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">This dashboard is only accessible to patients.</p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
+  // PatientRoute resolves authentication and patient access before mounting this page.
+  // A second role lookup here briefly rejected valid patients during sign-in.
 
   if (error) {
     return (
