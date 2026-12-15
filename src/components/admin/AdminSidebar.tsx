@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +31,7 @@ import {
   Star,
   Megaphone,
   Truck,
+  LogOut,
 } from "lucide-react";
 
 interface AdminSidebarProps {
@@ -125,6 +127,19 @@ export function AdminSidebar({
 }: AdminSidebarProps) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      navigate("/login", { replace: true });
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   const getBadgeCount = (id: string) => {
     switch (id) {
@@ -242,15 +257,29 @@ export function AdminSidebar({
       </ScrollArea>
 
       {/* Footer */}
-      {!collapsed && (
-        <div className="p-4 border-t border-border/50">
+      <div className="p-4 border-t border-border/50 space-y-2">
+        {!collapsed && (
           <div className="rounded-lg bg-gradient-to-br from-primary/10 to-primary/5 p-3">
             <p className="text-xs text-muted-foreground">
               Logged in as <span className="font-medium text-foreground">Admin</span>
             </p>
           </div>
-        </div>
-      )}
+        )}
+        <Button
+          variant="outline"
+          size={collapsed ? "icon" : "sm"}
+          className={cn(
+            "w-full gap-2 border-destructive/25 text-destructive hover:bg-destructive/10 hover:text-destructive",
+            collapsed && "justify-center px-2"
+          )}
+          onClick={handleSignOut}
+          disabled={signingOut}
+          aria-label="Log out of the admin panel"
+        >
+          <LogOut className="h-4 w-4" />
+          {!collapsed && <span>{signingOut ? "Signing out…" : "Log Out"}</span>}
+        </Button>
+      </div>
     </div>
   );
 

@@ -44,3 +44,8 @@
 - [x] Admin AI blog writer: 3 researched topics, generated long post with pictures, review and publish.
 - [x] Blog post page: likes, share buttons, comments, Join PrescriblyCare block with six buttons, search details.
 - [x] Laboratory partners have their own sign-up page, dashboard and admin approval; landing, footer and blog Join buttons open it. Sending a doctor's test request to a chosen laboratory is not built.
+
+## Admin logout and sign-in cleanup (15 Dec)
+- [x] Admin sidebar footer has a Log Out button that ends the session and returns to the sign-in page; verified signed-out admin cannot reopen /admin.
+- [x] Removed the non-functioning "Continue with Google" buttons from patient sign-in and registration.
+- [x] Recorded that user email must be sent from no-reply@prescriblycare.com.
