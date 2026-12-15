@@ -66,3 +66,6 @@
 - [x] Database guards added and exercised: approved doctors only for prescriptions, patients cannot approve their own appointments, a consultation only completes after it really started and ended, herbal consultations start pending, meditation points capped by recorded minutes.
 - [x] Consultation access without payment now requires an approved doctor account.
 - [x] One finding left as not applicable: a wrong-code sign-up lock clears when a new code is requested.
+
+## Dashboard "Error Loading Dashboard" screen
+- [x] Figures are retried quietly; if they still fail only the two summary cards say so and the rest of the dashboard stays usable. Checked in the running app with a working, a briefly failing and a fully failing connection.

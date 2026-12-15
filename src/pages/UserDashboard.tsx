@@ -284,6 +284,15 @@ export const UserDashboard = () => {
       ];
     }
 
+    // A failed figures lookup must not hide the dashboard: the cards say so instead.
+    if (error) {
+      const note = "Could not load right now. Reload to try again.";
+      return [
+        { title: "Total Consultations", value: "Unavailable", trend: note, icon: Activity, color: "text-primary", href: "/book-appointment", empty: true },
+        { title: "Next Appointment", value: "Unavailable", trend: note, icon: Clock, color: "text-green-600", href: "/book-appointment", empty: true }
+      ];
+    }
+
     const nextAppointmentInfo = formatNextAppointment(stats.nextAppointment);
 
     return [
@@ -314,24 +323,6 @@ export const UserDashboard = () => {
 
   // PatientRoute resolves authentication and patient access before mounting this page.
   // A second role lookup here briefly rejected valid patients during sign-in.
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-secondary/5 to-accent/5 p-6">
-        <div className="max-w-4xl mx-auto">
-          <Card className="text-center">
-            <CardHeader>
-              <CardTitle>Error Loading Dashboard</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground mb-4">{error}</p>
-              <Button onClick={() => window.location.reload()}>Try Again</Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
 
   const statsCards = getStatsCards();
 
