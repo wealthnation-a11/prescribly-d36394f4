@@ -1,6 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.3";
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 const corsHeaders = {
@@ -103,12 +103,6 @@ serve(async (req) => {
     const topResults = results
       .sort((a, b) => b.probability - a.probability)
       .slice(0, 5);
-
-    console.log('Top results:', topResults.map(r => ({
-      condition: r.condition,
-      probability: r.probability,
-      confidence: r.confidence
-    })));
 
     // Store results in user history
     const { data: { user } } = await supabase.auth.getUser();

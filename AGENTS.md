@@ -27,3 +27,7 @@
 - Give each row-change listener a UUID-suffixed topic, including notification bells. Why: simultaneous mounts must not reuse an already subscribed channel.
 - Blog AI runs only in the admin-checked `blog-ai-writer` function, one job per call (topics, article, one image), answering as newline-delimited JSON through `src/lib/blogAi.ts`. Why: long generations outlast a single buffered request, and AI spend must stay behind the admin check.
 - Blog likes and view counts change only through their database functions; article assembly, join-block placement and join roles live in `src/lib/blogArticle.ts`. Why: readers must not write counters, and the post rules stay testable.
+- Appointment call signals are sent through the `send_call_signal` database function and received on a private `call:<appointmentId>` topic. Why: payment and participation are checked by the backend, not the browser.
+- Doctor ratings are recalculated by a trigger on `doctor_reviews`; `guard_*` triggers also fix consultation participants and fee after payment, order totals, and delivery fee and step order. Why: the people who benefit must not edit these values.
+- Edge functions import `@supabase/supabase-js` from esm.sh at a pinned full version. Why: the floating `@2` tag resolved to a release that fails to bundle.
+- Signed links to KYC documents and patient record files last five minutes. Why: access should end soon after an admin role is removed.

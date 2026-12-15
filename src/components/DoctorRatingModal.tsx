@@ -28,27 +28,15 @@ const DoctorRatingModal = ({ open, onClose, doctorId, doctorName, appointmentId 
     setSubmitting(true);
     try {
       // Insert review
-      await supabase.from('doctor_reviews').insert({
+      // The doctor's average is recalculated by the backend from saved reviews.
+      const { error } = await supabase.from('doctor_reviews').insert({
         doctor_id: doctorId,
         patient_id: user.id,
         appointment_id: appointmentId,
         rating,
         comment: comment || null,
       });
-
-      // Update doctor's average rating
-      const { data: reviews } = await supabase
-        .from('doctor_reviews')
-        .select('rating')
-        .eq('doctor_id', doctorId);
-
-      if (reviews && reviews.length > 0) {
-        const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-        await supabase
-          .from('doctors')
-          .update({ rating: Math.round(avg * 10) / 10, total_reviews: reviews.length })
-          .eq('user_id', doctorId);
-      }
+      if (error) throw error;
 
       toast({ title: 'Thank you!', description: 'Your rating has been submitted.' });
       onClose();

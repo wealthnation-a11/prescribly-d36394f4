@@ -113,6 +113,13 @@
       "when": 1797336940963,
       "tag": "0015_create_laboratories",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797338670735,
+      "tag": "0016_harden_ratings_consultations_orders_deliveries_calls",
+      "breakpoints": true
     }
   ]
 }

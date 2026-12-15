@@ -108,7 +108,7 @@ export default function PatientRecordFiles({ patientId, sessions }: Props) {
   const view = async (path: string) => {
     const { data, error } = await supabase.storage
       .from("patient-records")
-      .createSignedUrl(path, 3600);
+      .createSignedUrl(path, 300) // five minutes, so access ends soon after it is withdrawn;
     if (error || !data) return toast.error("Could not open file");
     window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   };

@@ -4471,6 +4471,10 @@ export type Database = {
           points: number
         }[]
       }
+      can_listen_appointment_call: {
+        Args: { _topic: string }
+        Returns: boolean
+      }
       can_send_message: { Args: { _receiver: string }; Returns: boolean }
       can_view_women_data: { Args: { _owner: string }; Returns: boolean }
       claim_referral: { Args: { _code: string }; Returns: boolean }
@@ -4637,6 +4641,10 @@ export type Database = {
       secret_chats_unlocked: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      send_call_signal: {
+        Args: { _appointment_id: string; _event: string; _payload: Json }
+        Returns: undefined
       }
       set_secret_pin: { Args: { _pin: string }; Returns: boolean }
       shares_care_relationship: {

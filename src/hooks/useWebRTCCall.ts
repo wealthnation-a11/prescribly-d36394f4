@@ -35,6 +35,20 @@ export const useWebRTCCall = () => {
   const remoteStreamRef = useRef<MediaStream>(new MediaStream());
   const iceCandidateQueue = useRef<RTCIceCandidateInit[]>([]);
   const hasRemoteDesc = useRef(false);
+  const appointmentIdRef = useRef<string | null>(null);
+
+  // Signals go through the backend, which checks the caller belongs to the
+  // appointment and, for patients, that the consultation is paid for.
+  const sendSignal = useCallback(async (event: string, payload: Record<string, unknown>) => {
+    const appointmentId = appointmentIdRef.current;
+    if (!appointmentId) return;
+    const { error } = await (supabase.rpc as any)('send_call_signal', {
+      _appointment_id: appointmentId,
+      _event: event,
+      _payload: JSON.parse(JSON.stringify(payload)),
+    });
+    if (error && event === 'offer') throw new Error(error.message);
+  }, []);
 
   const [callState, setCallState] = useState<WebRTCCallState>({
     isConnected: false,
@@ -65,6 +79,7 @@ export const useWebRTCCall = () => {
       channelRef.current = null;
     }
     hasRemoteDesc.current = false;
+    appointmentIdRef.current = null;
     iceCandidateQueue.current = [];
     remoteStreamRef.current = new MediaStream();
     setLocalStream(null);
@@ -87,11 +102,7 @@ export const useWebRTCCall = () => {
 
     pc.onicecandidate = (event) => {
       if (event.candidate && channelRef.current) {
-        channelRef.current.send({
-          type: 'broadcast',
-          event: 'ice-candidate',
-          payload: { candidate: event.candidate.toJSON(), senderId: user?.id },
-        });
+        void sendSignal('ice-candidate', { candidate: event.candidate.toJSON(), senderId: user?.id });
       }
     };
 
@@ -152,7 +163,9 @@ export const useWebRTCCall = () => {
 
   const setupSignalingChannel = useCallback((appointmentId: string, isInitiator: boolean) => {
     const channelName = `call:${appointmentId}`;
-    const channel = supabase.channel(channelName);
+    appointmentIdRef.current = appointmentId;
+    // Private topic: only the two people on the appointment may listen.
+    const channel = supabase.channel(channelName, { config: { private: true } });
 
     channel.on('broadcast', { event: 'answer' }, async ({ payload }) => {
       if (!pcRef.current || payload.senderId === user?.id) return;
@@ -226,16 +239,12 @@ export const useWebRTCCall = () => {
       await pc.setLocalDescription(offer);
 
       // Send offer via broadcast
-      channel.send({
-        type: 'broadcast',
-        event: 'offer',
-        payload: {
+      await sendSignal('offer', {
           sdp: pc.localDescription,
           senderId: user?.id,
           callerName,
           callType,
-        },
-      });
+        });
 
       setCallState(prev => ({
         ...prev,
@@ -245,7 +254,10 @@ export const useWebRTCCall = () => {
 
     } catch (error) {
       console.error('Error starting call:', error);
-      toast({ title: 'Call Failed', description: 'Could not start the call. Check microphone permissions.', variant: 'destructive' });
+      const reason = error instanceof Error && /payment/i.test(error.message)
+        ? 'Payment is required before calling the doctor.'
+        : 'Could not start the call. Check microphone permissions.';
+      toast({ title: 'Call Failed', description: reason, variant: 'destructive' });
       cleanup();
       throw error;
     }
@@ -277,11 +289,7 @@ export const useWebRTCCall = () => {
           const answer = await pcRef.current.createAnswer();
           await pcRef.current.setLocalDescription(answer);
 
-          channel.send({
-            type: 'broadcast',
-            event: 'answer',
-            payload: { sdp: pcRef.current.localDescription, senderId: user?.id },
-          });
+          void sendSignal('answer', { sdp: pcRef.current.localDescription, senderId: user?.id });
 
           await processIceQueue();
         } catch (e) {
@@ -290,11 +298,7 @@ export const useWebRTCCall = () => {
       });
 
       // Request the caller to resend their offer
-      channel.send({
-        type: 'broadcast',
-        event: 'ready-to-receive',
-        payload: { senderId: user?.id },
-      });
+      void sendSignal('ready-to-receive', { senderId: user?.id });
 
       setCallState(prev => ({
         ...prev,
@@ -315,22 +319,14 @@ export const useWebRTCCall = () => {
 
   const rejectCall = useCallback(() => {
     if (channelRef.current) {
-      channelRef.current.send({
-        type: 'broadcast',
-        event: 'call-ended',
-        payload: { senderId: user?.id },
-      });
+      void sendSignal('call-ended', { senderId: user?.id });
     }
     cleanup();
   }, [user?.id, cleanup]);
 
   const endCall = useCallback(() => {
     if (channelRef.current) {
-      channelRef.current.send({
-        type: 'broadcast',
-        event: 'call-ended',
-        payload: { senderId: user?.id },
-      });
+      void sendSignal('call-ended', { senderId: user?.id });
     }
     cleanup();
     toast({ title: 'Call Ended', description: 'You have left the call.' });
