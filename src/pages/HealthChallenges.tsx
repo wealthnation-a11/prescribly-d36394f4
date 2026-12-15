@@ -3,6 +3,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom";
 import { Moon, Droplets, Footprints, Pill, Brain, Pencil, Play, Plus, Flame, ChevronLeft, Check, Loader2, Square, Activity } from "lucide-react";
 import MotionSensor from "@/components/MotionSensor";
+import MeditationPlayer, { type MeditationSession } from "@/components/wellness/MeditationPlayer";
+import { PhoneAlertsBanner } from "@/components/PhoneAlertsBanner";
+import { queuePhoneReminders, queueWaterReminders } from "@/lib/pushAlerts";
 import { usePageSEO } from "@/hooks/usePageSEO";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -265,6 +268,12 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
     setSched(next);
     setForm(f => ({ ...f, bedtime: next.bedtime, wake: next.wake }));
     localStorage.setItem(SLEEP_SCHED_KEY(userId), JSON.stringify(next));
+    const [bh, bm] = next.bedtime.split(":").map(Number);
+    const bed = new Date(); bed.setHours(bh, bm, 0, 0);
+    void queuePhoneReminders([{
+      tag: `sleep-bed:${userId}`, fireAt: bed, repeatDaily: true,
+      title: "🌙 Bedtime", body: `It's ${fmt12(next.bedtime)}, time to wind down for sleep.`,
+    }]);
     toast({ title: "Schedule saved", description: `Bedtime ${fmt12(next.bedtime)} · Wake ${fmt12(next.wake)}` });
     setEditing(null);
   };
@@ -553,6 +562,7 @@ const WaterSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
     const { error } = await supabase.from("hydration_slots").insert(rows);
     setSeeding(false);
     if (error) { toast({ title: "Failed to create schedule", description: error.message, variant: "destructive" }); return; }
+    void queueWaterReminders(userId, sched.slots, sched.glasses, sched.mlPerGlass);
     toast({ title: "Hydration schedule created", description: `${sched.glasses} reminders for today` });
     await load(); onChange();
   };
@@ -959,6 +969,16 @@ const MedicationSection: React.FC<{ userId: string; onChange: () => void }> = ({
       const { error: dErr } = await supabase.from("medication_doses").insert(rows);
       if (dErr) { setSaving(false); toast({ title: "Could not schedule doses", description: dErr.message, variant: "destructive" }); return; }
     }
+    const courseEnd = new Date(); courseEnd.setDate(courseEnd.getDate() + days); courseEnd.setHours(0, 0, 0, 0);
+    void queuePhoneReminders(freq.times.map(t => {
+      const [h, m] = t.split(":").map(Number);
+      const at = new Date(); at.setHours(h, m, 0, 0);
+      return {
+        tag: `med:${userId}:${reminder!.id}:${t}`, fireAt: at, repeatDaily: true, repeatUntil: courseEnd,
+        title: `💊 Time to take ${med.name.trim()}`, body: `${med.dosage.trim() || "Dose"} · ${fmt12(t)}`,
+        url: "/health-challenges",
+      };
+    }));
     setSaving(false);
     setAddOpen(false);
     setMed({ name: "", dosage: "", frequency: "once_daily", days: 7, notes: "" });
@@ -1120,42 +1140,60 @@ const MeditationSection: React.FC<{ userId: string; onChange: () => void }> = ({
   }, [userId]);
   useEffect(() => { load(); }, [load]);
 
-  const logQuick = async (minutes: number, title: string) => {
+  const [active, setActive] = useState<MeditationSession | null>(null);
+
+  /** Saves a sitting with its real start time and the minutes actually sat. */
+  const saveSitting = async (session: MeditationSession, startedAt: Date, minutes: number) => {
+    setActive(null);
+    if (minutes < 1) {
+      toast({ title: "Session ended", description: "Sit for at least a minute for it to count." });
+      return;
+    }
     setLogging(true);
-    const started = new Date(Date.now() - minutes * 60_000);
     const { error } = await supabase.from("meditation_sessions").insert({
-      user_id: userId, started_at: started.toISOString(), ended_at: new Date().toISOString(),
-      planned_minutes: minutes, actual_minutes: minutes, completed: true, sound_id: title,
+      user_id: userId, started_at: startedAt.toISOString(), ended_at: new Date().toISOString(),
+      planned_minutes: session.minutes, actual_minutes: minutes, completed: true, sound_id: session.title,
       points_change: minutes,
     });
     setLogging(false);
     if (error) { toast({ title: "Save failed", description: error.message, variant: "destructive" }); return; }
     await awardPoints("meditation_minute", minutes);
-    toast({ title: `${title} complete`, description: `${minutes} min logged` });
+    toast({ title: `${session.title} complete`, description: `${minutes} min logged` });
     await load(); onChange();
   };
+
+  const featured: MeditationSession = { title: "Morning Calm", minutes: 5, category: "Breathing", color, trackId: "forest-pad" };
+  const sessions: MeditationSession[] = [
+    { title: "Box Breathing",   minutes: 4,  category: "Breathing", color,            trackId: "deep-breath" },
+    { title: "Focus Reset",     minutes: 10, category: "Focus",     color: "#7F77DD", trackId: "white-fog" },
+    { title: "Sleep Wind-down", minutes: 12, category: "Sleep",     color: "#534AB7", trackId: "ocean" },
+    { title: "Anxiety Relief",  minutes: 8,  category: "Anxiety",   color: "#1D9E75", trackId: "zen-bells" },
+  ];
+
+  const player = active && (
+    <MeditationPlayer session={active}
+      onFinish={({ startedAt, minutes }) => { void saveSitting(active, startedAt, minutes); }}
+      onClose={() => setActive(null)} />
+  );
 
   if (loading) return <SectionLoading />;
 
   if (stats.sessions === 0) {
     return (
-      <EmptyState feature="meditation"
-        title="Start your meditation journey"
-        subtitle="Complete your first session to build a streak and track minutes meditated."
-        ctaLabel={logging ? "Saving…" : "Start a 5-min session"}
-        onCta={() => logQuick(5, "Morning Calm")} loading={logging} />
+      <>
+        {player}
+        <EmptyState feature="meditation"
+          title="Start your meditation journey"
+          subtitle="Complete your first session to build a streak and track minutes meditated."
+          ctaLabel={logging ? "Saving…" : "Start a 5-min session"}
+          onCta={() => setActive(featured)} loading={logging} />
+      </>
     );
   }
 
-  const sessions = [
-    { title: "Box Breathing",   dur: 4,  cat: "Breathing", c: color },
-    { title: "Focus Reset",     dur: 10, cat: "Focus",     c: "#7F77DD" },
-    { title: "Sleep Wind-down", dur: 12, cat: "Sleep",     c: "#534AB7" },
-    { title: "Anxiety Relief",  dur: 8,  cat: "Anxiety",   c: "#1D9E75" },
-  ];
-
   return (
     <div className="space-y-5">
+      {player}
       <div className="flex justify-end">
         <span className="px-3 py-1.5 rounded-full text-[12px] font-medium text-white" style={{ background: "rgba(255,255,255,0.06)", border: `0.5px solid ${BORDER}` }}>
           <Flame className="w-3 h-3 inline mr-1 text-orange-400" /> {stats.streak} day streak
@@ -1166,10 +1204,10 @@ const MeditationSection: React.FC<{ userId: string; onChange: () => void }> = ({
         <div className="absolute -right-10 -top-10 w-48 h-48 rounded-full blur-3xl" style={{ background: `${color}66` }} />
         <div className="absolute -left-8 bottom-0 w-40 h-40 rounded-full blur-3xl" style={{ background: "#534AB766" }} />
         <div className="relative flex-1">
-          <div className="text-white" style={{ fontSize: 22, fontWeight: 500 }}>Morning Calm</div>
-          <div className="text-[13px] mt-1" style={{ color: "rgba(255,255,255,0.7)" }}>5 min · Breathing</div>
+          <div className="text-white" style={{ fontSize: 22, fontWeight: 500 }}>{featured.title}</div>
+          <div className="text-[13px] mt-1" style={{ color: "rgba(255,255,255,0.7)" }}>{featured.minutes} min · {featured.category}</div>
         </div>
-        <button type="button" onClick={() => logQuick(5, "Morning Calm")} disabled={logging} className="relative w-14 h-14 rounded-full flex items-center justify-center disabled:opacity-60" style={{ background: "white" }}>
+        <button type="button" aria-label={`Play ${featured.title}`} onClick={() => setActive(featured)} disabled={logging} className="relative w-14 h-14 rounded-full flex items-center justify-center disabled:opacity-60" style={{ background: "white" }}>
           <span className="absolute inset-0 rounded-full animate-ping opacity-30" style={{ background: "white" }} />
           {logging ? <Loader2 className="w-5 h-5 animate-spin text-black" /> : <Play className="w-5 h-5 text-black ml-0.5" fill="black" />}
         </button>
@@ -1177,13 +1215,13 @@ const MeditationSection: React.FC<{ userId: string; onChange: () => void }> = ({
 
       <div className="space-y-3">
         {sessions.map(s => (
-          <Surface key={s.title} className="p-4 flex items-center gap-4" style={{ borderLeft: `3px solid ${s.c}` }}>
+          <Surface key={s.title} className="p-4 flex items-center gap-4" style={{ borderLeft: `3px solid ${s.color}` }}>
             <div className="flex-1">
               <div className="text-white text-[15px] font-medium">{s.title}</div>
-              <div className="text-[12px] mt-0.5" style={{ color: MUTED }}>{s.dur} min · {s.cat}</div>
+              <div className="text-[12px] mt-0.5" style={{ color: MUTED }}>{s.minutes} min · {s.category}</div>
             </div>
-            <button type="button" onClick={() => logQuick(s.dur, s.title)} disabled={logging}
-              className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-60" style={{ background: `${s.c}22`, color: s.c }}>
+            <button type="button" aria-label={`Play ${s.title}`} onClick={() => setActive(s)} disabled={logging}
+              className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-60" style={{ background: `${s.color}22`, color: s.color }}>
               <Play className="w-4 h-4 ml-0.5" fill="currentColor" />
             </button>
           </Surface>
@@ -1306,6 +1344,8 @@ const HealthChallenges: React.FC = () => {
           <div className="text-[13px]" style={{ color: MUTED }}>{greeting}, {firstName}</div>
           <h1 className="mt-1" style={{ fontSize: 28, fontWeight: 500 }}>Health Challenges</h1>
         </div>
+
+        <div className="mt-5"><PhoneAlertsBanner tone="dark" /></div>
 
         {progress && (
           <Surface className="mt-5 p-5">

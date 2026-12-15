@@ -72,9 +72,10 @@ export default function MedicationChallenge() {
   useEffect(() => {
     reminders.forEach(r => {
       const fire = todayAt(r.remind_at.slice(0,5));
-      if (fire.getTime() < Date.now()) return;
       const tag = `med:${user?.id}:${r.id}`;
-      scheduleBackgroundNotification(tag, fire, `💊 Time to take ${r.drug_name}`, `${r.dosage ?? "Dose"} • ${r.remind_at.slice(0,5)}`);
+      // Phone alert, repeated every day, even when the app is closed
+      scheduleBackgroundNotification(tag, fire, `💊 Time to take ${r.drug_name}`, `${r.dosage ?? "Dose"} • ${r.remind_at.slice(0,5)}`, { repeatDaily: true, url: "/health-challenges/medication" });
+      if (fire.getTime() < Date.now()) return;
       scheduleAlarm(`med:${r.id}`, fire, () => {
         playAlarmChime(10);
         showNotification(`💊 Time to take ${r.drug_name}`, `${r.dosage ?? "Dose"} • ${r.remind_at.slice(0,5)}`);

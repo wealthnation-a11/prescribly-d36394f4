@@ -57,7 +57,8 @@ export const useEndOfDaySummary = () => {
     scheduleBackgroundNotification(
       `eod:${user.id}`, fire,
       "📊 Daily Wellness Summary",
-      "Tap to see today's score, points earned and lost."
+      "Tap to see today's score, points earned and lost.",
+      { repeatDaily: true },
     );
   }, [user]);
 };

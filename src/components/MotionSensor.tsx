@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Capacitor } from "@capacitor/core";
+import { createStepDetector } from "@/lib/stepDetector";
 
 interface MotionSensorProps {
   onStepDetected: () => void;
@@ -8,96 +9,92 @@ interface MotionSensorProps {
 }
 
 /**
- * Real-time pedometer using Capacitor Motion when running natively,
- * falling back to the browser's DeviceMotion API in the PWA.
+ * Live pedometer. Uses Capacitor Motion in the native app and the browser's
+ * motion sensor elsewhere; the counting rule lives in src/lib/stepDetector.ts.
+ * The screen is kept awake while counting, because phones stop sending motion
+ * readings to a page once the screen turns off.
  */
 export default function MotionSensor({ onStepDetected, isActive }: MotionSensorProps) {
   const { toast } = useToast();
-  const lastStepTime = useRef(0);
-  const accelerationWindow = useRef<number[]>([]);
-  const listenerHandle = useRef<any>(null);
-  const stepThreshold = 11.5; // m/s^2 spike magnitude
-  const minStepInterval = 280; // ms between steps
+  const onStep = useRef(onStepDetected);
+  onStep.current = onStepDetected;
 
   useEffect(() => {
-    if (!isActive) {
-      void stop();
-      return;
-    }
+    if (!isActive) return;
+    const detector = createStepDetector();
+    let cancelled = false;
+    let nativeHandle: { remove: () => Promise<void> } | null = null;
+    let wakeLock: { release: () => Promise<void> } | null = null;
+    let gotReading = false;
+
+    const sample = (x: number, y: number, z: number) => {
+      gotReading = true;
+      const steps = detector.push(Math.sqrt(x * x + y * y + z * z), performance.now());
+      for (let i = 0; i < steps; i++) onStep.current();
+    };
+
+    const onMotion = (event: DeviceMotionEvent) => {
+      const a = event.accelerationIncludingGravity ?? event.acceleration;
+      if (!a || a.x == null || a.y == null || a.z == null) return;
+      sample(a.x, a.y, a.z);
+    };
+
+    const keepAwake = async () => {
+      try {
+        const lock = await (navigator as any).wakeLock?.request?.("screen");
+        if (cancelled) await lock?.release?.(); else wakeLock = lock ?? null;
+      } catch { /* the screen may still dim; counting continues while it is on */ }
+    };
+    const onVisible = () => { if (document.visibilityState === "visible") void keepAwake(); };
+
+    const start = async () => {
+      void keepAwake();
+      document.addEventListener("visibilitychange", onVisible);
+
+      if (Capacitor.isNativePlatform()) {
+        try {
+          const { Motion } = await import("@capacitor/motion");
+          const handle = await Motion.addListener("accel", (event: any) => {
+            const a = event?.accelerationIncludingGravity ?? event?.acceleration;
+            if (a) sample(a.x ?? 0, a.y ?? 0, a.z ?? 0);
+          });
+          if (cancelled) await handle.remove(); else nativeHandle = handle;
+          return;
+        } catch { /* fall through to the browser sensor */ }
+      }
+
+      if (typeof window === "undefined" || !("DeviceMotionEvent" in window)) {
+        toast({ title: "No motion sensor", description: "This device cannot count steps. Use the quick add buttons instead.", variant: "destructive" });
+        return;
+      }
+      try {
+        const request = (DeviceMotionEvent as any).requestPermission;
+        if (typeof request === "function" && (await request()) !== "granted") {
+          toast({ title: "Motion access denied", description: "Allow motion sensors for this site to count steps.", variant: "destructive" });
+          return;
+        }
+      } catch { /* some browsers throw outside a tap; the listener may still work */ }
+      if (cancelled) return;
+      window.addEventListener("devicemotion", onMotion);
+    };
     void start();
+
+    const check = window.setTimeout(() => {
+      if (!gotReading) {
+        toast({ title: "No movement readings yet", description: "Your browser is not sharing the motion sensor. Check the site's permissions, or use the quick add buttons." });
+      }
+    }, 6000);
+
     return () => {
-      void stop();
+      cancelled = true;
+      window.clearTimeout(check);
+      window.removeEventListener("devicemotion", onMotion);
+      document.removeEventListener("visibilitychange", onVisible);
+      void nativeHandle?.remove().catch(() => {});
+      void wakeLock?.release().catch(() => {});
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isActive]);
-
-  const processSample = (x: number, y: number, z: number) => {
-    const magnitude = Math.sqrt(x * x + y * y + z * z);
-    accelerationWindow.current.push(magnitude);
-    if (accelerationWindow.current.length > 10) accelerationWindow.current.shift();
-
-    if (accelerationWindow.current.length >= 5) {
-      const recent = accelerationWindow.current.slice(-5);
-      const spread = Math.max(...recent) - Math.min(...recent);
-      const now = Date.now();
-      if (spread > stepThreshold && now - lastStepTime.current > minStepInterval) {
-        lastStepTime.current = now;
-        onStepDetected();
-      }
-    }
-  };
-
-  const start = async () => {
-    // Try Capacitor Motion (native builds — best accuracy)
-    if (Capacitor.isNativePlatform()) {
-      try {
-        const { Motion } = await import("@capacitor/motion");
-        listenerHandle.current = await Motion.addListener("accel", (event: any) => {
-          const a = event?.accelerationIncludingGravity ?? event?.acceleration;
-          if (!a) return;
-          processSample(a.x ?? 0, a.y ?? 0, a.z ?? 0);
-        });
-        return;
-      } catch (err) {
-        console.warn("Capacitor Motion unavailable, falling back to DeviceMotion", err);
-      }
-    }
-
-    // Browser fallback (iOS requires user permission gesture)
-    if (!window.DeviceMotionEvent) return;
-    try {
-      if (typeof (DeviceMotionEvent as any).requestPermission === "function") {
-        const p = await (DeviceMotionEvent as any).requestPermission();
-        if (p !== "granted") {
-          toast({
-            title: "Motion access denied",
-            description: "Enable motion sensors in Safari settings to track steps.",
-            variant: "destructive",
-          });
-          return;
-        }
-      }
-    } catch (err) {
-      // ignore — some browsers throw without gesture
-    }
-    window.addEventListener("devicemotion", handleBrowserMotion, false);
-  };
-
-  const stop = async () => {
-    if (listenerHandle.current) {
-      try {
-        await listenerHandle.current.remove();
-      } catch {}
-      listenerHandle.current = null;
-    }
-    window.removeEventListener("devicemotion", handleBrowserMotion, false);
-  };
-
-  const handleBrowserMotion = (event: DeviceMotionEvent) => {
-    const a = event.accelerationIncludingGravity;
-    if (!a || a.x == null || a.y == null || a.z == null) return;
-    processSample(a.x, a.y, a.z);
-  };
 
   return null;
 }

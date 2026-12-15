@@ -4,6 +4,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Bell, BellOff, Volume2, VolumeX } from 'lucide-react';
 import { activateInAppAudio, playInAppAlertChime, usePushNotifications } from '@/hooks/usePushNotifications';
+import { enablePhoneAlerts, phoneAlertsSupported } from '@/lib/pushAlerts';
+import { toast } from 'sonner';
 
 export const NotificationSettings = () => {
   const {
@@ -16,11 +18,23 @@ export const NotificationSettings = () => {
     setInAppSoundEnabled,
   } = usePushNotifications();
 
+  /** Asks for permission, then links this device so alerts arrive when the app is closed. */
+  const turnOn = async () => {
+    const granted = await requestPermission();
+    if (!granted || !phoneAlertsSupported()) return;
+    try {
+      await enablePhoneAlerts();
+      toast.success('Phone alerts are on for this device.');
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Could not link this device for alerts.');
+    }
+  };
+
   const handleToggleNotifications = async () => {
     if (isSubscribed) {
       await unsubscribe();
     } else {
-      await requestPermission();
+      await turnOn();
     }
   };
 
@@ -80,7 +94,7 @@ export const NotificationSettings = () => {
         )}
 
         {permission === 'default' && isSupported && (
-          <Button onClick={requestPermission} variant="outline" className="w-full">
+          <Button onClick={turnOn} variant="outline" className="w-full">
             <Bell className="mr-2 h-4 w-4" />
             Enable browser notifications
           </Button>

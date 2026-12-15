@@ -38,3 +38,5 @@
 - A failed dashboard figures lookup is retried through `src/lib/retry.ts` and then shown inside its own cards; it never replaces the whole dashboard. Why: a brief connection drop must not lock a patient out of every other feature.
 - Appointments start `pending` and unpaid, consultation start and end times are stamped by `guard_consultation_status`, and medication approvals need an approved doctor; send no client timestamp or status expecting it to be kept. Why: bookings, earnings and approvals must not be self-awarded.
 - Symptom and diagnosis edge functions verify a signed-in caller before any privileged read; internal calls pass the service credential. Why: the medical catalogue is not public.
+- Phone alerts are `scheduled_push` rows sent only by the scheduler-called `push-dispatch`; queue them via `src/lib/pushAlerts.ts`, and notifications, broadcasts and appointments via `queue_push_for_*` triggers. Why: alerts arrive with the app closed, only to their owner.
+- Steps are counted by `src/lib/stepDetector.ts`; `MeditationPlayer` saves real minutes sat. Why: in-hand walking counts, unsat minutes do not.

@@ -74,3 +74,9 @@
 - Other symptom/medicine lookups still answer signed-out callers: `diagnose-symptoms`, `drug-recommendations`, `prescribe`.
 - `charge-recurring` still charges saved cards through Paystack.
 - Wellness streak rewards (incl. the ₦15,000 appointment credit) are written by the browser.
+
+## Steps, meditation sound and phone alerts (15 Dec)
+- [x] Step counter now counts walking with the phone in the hand or a pocket and keeps the screen awake while tracking; tested with a simulated in-hand walk.
+- [x] Meditation sessions open a player with calming sound, countdown, pause, stop, volume and sound choice; minutes are saved only for time really sat.
+- [x] Phone alerts: device registration prompt, backend queue checked every minute, water, medication, bedtime, daily summary, appointments (30 min before), admin broadcasts and in-app notifications. The queue and timer were exercised; delivery to a real phone is not yet confirmed.
+

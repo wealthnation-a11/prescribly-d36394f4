@@ -13,6 +13,7 @@ import {
   scheduleBackgroundNotification, cancelBackgroundNotification,
 } from "@/lib/wellnessAlarm";
 import { hydrationTooEarlyMessage } from "@/lib/hydrationRules";
+import { queueWaterReminders } from "@/lib/pushAlerts";
 
 const GOAL_KEY = (uid: string | undefined) => `hydration_goal_${uid ?? "anon"}`;
 
@@ -65,15 +66,11 @@ export default function HydrationSchedule() {
   useEffect(() => {
     localStorage.setItem(GOAL_KEY(userId), String(liters));
     sched.slots.forEach(s => cancelAlarm(`hydra:${s.index}`));
-    sched.slots.forEach(s => cancelBackgroundNotification(`hydra:${userId}:${s.index}`));
+    // Phone alerts, repeated every day, even when the app is closed
+    if (userId) void queueWaterReminders(userId, sched.slots, sched.glasses, sched.mlPerGlass);
 
     sched.slots.forEach(s => {
       if (s.time.getTime() < Date.now()) return;
-      // SW background trigger (Chrome/Android PWA)
-      scheduleBackgroundNotification(
-        `hydra:${userId}:${s.index}`, s.time,
-        "💧 Time to drink water", `Glass ${s.index} of ${sched.glasses} (${sched.mlPerGlass}ml)`
-      );
       // In-tab alarm
       scheduleAlarm(`hydra:${s.index}`, s.time, () => {
         playAlarmChime(8);

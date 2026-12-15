@@ -6,14 +6,15 @@ self.addEventListener('push', (event) => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
   const urgent = data.type === 'consultation_waiting';
+  const reminder = data.type === 'reminder';
   const options = {
     body: data.body || 'New notification',
     icon: '/pwa-192x192.png',
     badge: '/pwa-192x192.png',
     tag: data.tag || 'prescriblycare',
     renotify: true,
-    requireInteraction: urgent,
-    vibrate: urgent ? [600, 200, 600, 200, 600, 200, 1000] : [200, 100, 200],
+    requireInteraction: urgent || reminder,
+    vibrate: urgent ? [600, 200, 600, 200, 600, 200, 1000] : reminder ? [300, 120, 300, 120, 500] : [200, 100, 200],
     data: { url: data.url || '/', type: data.type },
     actions: urgent ? [{ action: 'open', title: 'Accept & Connect' }] : [],
   };

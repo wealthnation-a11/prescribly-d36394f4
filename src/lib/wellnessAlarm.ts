@@ -3,6 +3,8 @@
 // - Triggers Browser Notification + plays generated chime
 // - Provides procedurally-generated calming soundscapes for meditation
 
+import { cancelPhoneReminders, queuePhoneReminders } from "@/lib/pushAlerts";
+
 let _ctx: AudioContext | null = null;
 const getCtx = () => {
   if (typeof window === "undefined") return null;
@@ -33,35 +35,25 @@ export const showNotification = (title: string, body: string) => {
   }
 };
 
-// Schedule a background notification using the Notification Triggers API (Chrome/Edge/Android PWA).
-// Falls back silently if unsupported — caller should still rely on the in-tab setTimeout.
+// Schedules an alert that reaches the phone even when the app is closed: the
+// reminder is stored in the backend, which sends it to every device the person
+// turned phone alerts on for (see src/lib/pushAlerts.ts).
 export const scheduleBackgroundNotification = async (
-  tag: string, fireAt: Date, title: string, body: string
+  tag: string, fireAt: Date, title: string, body: string,
+  opts: { repeatDaily?: boolean; repeatUntil?: Date | null; url?: string } = {},
 ): Promise<boolean> => {
-  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return false;
-  if (!("Notification" in window) || Notification.permission !== "granted") return false;
-  const TimestampTrigger = (window as any).TimestampTrigger;
-  if (!TimestampTrigger) return false; // unsupported on iOS Safari & Firefox
   try {
-    const reg = await navigator.serviceWorker.ready;
-    // Cancel any pending one with this tag
-    const existing = await reg.getNotifications({ tag, includeTriggered: true } as any);
-    existing.forEach(n => n.close());
-    await reg.showNotification(title, {
-      body, tag, icon: "/pwa-192x192.png", badge: "/pwa-192x192.png",
-      data: { type: "wellness-alarm" },
-      // @ts-ignore — Notification Triggers API
-      showTrigger: new TimestampTrigger(fireAt.getTime()),
-    } as any);
-    return true;
-  } catch (e) { console.warn("scheduleBackgroundNotification failed", e); return false; }
+    await queuePhoneReminders([{ tag, fireAt, title, body, ...opts }]);
+    return typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted";
+  } catch { return false; }
 };
 
 export const cancelBackgroundNotification = async (tag: string) => {
+  try { await cancelPhoneReminders([tag]); } catch {}
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   try {
     const reg = await navigator.serviceWorker.ready;
-    const list = await reg.getNotifications({ tag, includeTriggered: true } as any);
+    const list = await reg.getNotifications({ tag });
     list.forEach(n => n.close());
   } catch {}
 };
@@ -91,6 +83,29 @@ export const playAlarmChime = (durationSec = 8) => {
 };
 
 // ---- Calming sound generator (procedural) ----
+let _calmOut: GainNode | null = null;
+let _calmVolume = 0.8;
+/** One output for every calming sound, so the volume can be changed while it plays. */
+const calmOutput = (ctx: AudioContext) => {
+  if (!_calmOut || _calmOut.context !== ctx) {
+    _calmOut = ctx.createGain();
+    _calmOut.gain.value = _calmVolume;
+    _calmOut.connect(ctx.destination);
+  }
+  return _calmOut;
+};
+/** Volume of the calming sounds, from 0 (silent) to 1 (full). */
+export const setCalmingVolume = (volume: number) => {
+  _calmVolume = Math.min(1, Math.max(0, volume));
+  if (_calmOut) _calmOut.gain.setTargetAtTime(_calmVolume, _calmOut.context.currentTime, 0.05);
+};
+export const getCalmingVolume = () => _calmVolume;
+/** Pauses or resumes all sound; call from a tap so phones allow playback. */
+export const setCalmingPaused = async (paused: boolean) => {
+  const ctx = getCtx(); if (!ctx) return;
+  try { if (paused) await ctx.suspend(); else await ctx.resume(); } catch {}
+};
+
 export type CalmingTrack = {
   id: string;
   name: string;
@@ -100,9 +115,9 @@ export type CalmingTrack = {
 
 const buildPad = (ctx: AudioContext, freqs: number[], gainVal = 0.06) => {
   const master = ctx.createGain();
-  master.gain.value = 0;
+  master.gain.setValueAtTime(0.0001, ctx.currentTime);
   master.gain.linearRampToValueAtTime(gainVal, ctx.currentTime + 1.5);
-  master.connect(ctx.destination);
+  master.connect(calmOutput(ctx));
   const oscs = freqs.map((f) => {
     const o = ctx.createOscillator();
     o.type = "sine"; o.frequency.value = f;
@@ -117,7 +132,7 @@ const buildPad = (ctx: AudioContext, freqs: number[], gainVal = 0.06) => {
   return {
     stop: () => {
       master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6);
+      master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
       setTimeout(() => oscs.forEach(({ o, lfo }) => { try { o.stop(); lfo.stop(); } catch {} }), 700);
     },
   };
@@ -137,36 +152,36 @@ const buildNoise = (ctx: AudioContext, type: "rain" | "ocean" | "white", gainVal
   src.buffer = buffer; src.loop = true;
   const filter = ctx.createBiquadFilter();
   filter.type = "lowpass";
-  filter.frequency.value = type === "rain" ? 2200 : 700;
+  filter.frequency.value = type === "rain" ? 2600 : type === "white" ? 1800 : 900;
   const g = ctx.createGain();
-  g.gain.value = 0;
+  g.gain.setValueAtTime(0.0001, ctx.currentTime);
   g.gain.linearRampToValueAtTime(gainVal, ctx.currentTime + 1.5);
-  src.connect(filter).connect(g).connect(ctx.destination);
+  src.connect(filter).connect(g).connect(calmOutput(ctx));
   // Ocean: slow LFO on filter for swells
   let lfo: OscillatorNode | null = null;
   if (type === "ocean") {
     lfo = ctx.createOscillator();
     const lg = ctx.createGain();
-    lfo.frequency.value = 0.12; lg.gain.value = 250;
+    lfo.frequency.value = 0.12; lg.gain.value = 450;
     lfo.connect(lg).connect(filter.frequency); lfo.start();
   }
   src.start();
   return {
     stop: () => {
       g.gain.cancelScheduledValues(ctx.currentTime);
-      g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.6);
+      g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
       setTimeout(() => { try { src.stop(); lfo?.stop(); } catch {} }, 700);
     },
   };
 };
 
 export const CALMING_TRACKS: CalmingTrack[] = [
-  { id: "ocean", name: "Ocean Waves", description: "Soft brown noise with rolling swells", build: (c) => buildNoise(c, "ocean", 0.08) },
-  { id: "rain", name: "Gentle Rain", description: "Soft pink-noise rainfall", build: (c) => buildNoise(c, "rain", 0.06) },
-  { id: "forest-pad", name: "Forest Drone", description: "Warm low pad in C major", build: (c) => buildPad(c, [130.81, 196.0, 261.63], 0.05) },
-  { id: "zen-bells", name: "Zen Bells", description: "Crystalline harmonic pad", build: (c) => buildPad(c, [261.63, 329.63, 392.0, 523.25], 0.04) },
-  { id: "deep-breath", name: "Deep Breath", description: "Slow tide for breathwork", build: (c) => buildNoise(c, "ocean", 0.06) },
-  { id: "white-fog", name: "White Fog", description: "Filtered white noise focus aid", build: (c) => buildNoise(c, "white", 0.04) },
+  { id: "ocean", name: "Ocean Waves", description: "Soft brown noise with rolling swells", build: (c) => buildNoise(c, "ocean", 0.5) },
+  { id: "rain", name: "Gentle Rain", description: "Soft pink-noise rainfall", build: (c) => buildNoise(c, "rain", 0.4) },
+  { id: "forest-pad", name: "Forest Drone", description: "Warm pad in C major", build: (c) => buildPad(c, [196.0, 261.63, 392.0, 523.25], 0.09) },
+  { id: "zen-bells", name: "Zen Bells", description: "Crystalline harmonic pad", build: (c) => buildPad(c, [261.63, 329.63, 392.0, 523.25, 783.99], 0.07) },
+  { id: "deep-breath", name: "Deep Breath", description: "Slow tide for breathwork", build: (c) => buildNoise(c, "ocean", 0.4) },
+  { id: "white-fog", name: "White Fog", description: "Filtered white noise focus aid", build: (c) => buildNoise(c, "white", 0.25) },
 ];
 
 export const playCalmingTrack = (id: string) => {

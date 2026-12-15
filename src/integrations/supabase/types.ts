@@ -3342,6 +3342,49 @@ export type Database = {
         }
         Relationships: []
       }
+      scheduled_push: {
+        Row: {
+          body: string
+          created_at: string
+          fire_at: string
+          id: string
+          repeat_daily: boolean
+          repeat_until: string | null
+          sent_at: string | null
+          tag: string
+          title: string
+          url: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          created_at?: string
+          fire_at: string
+          id?: string
+          repeat_daily?: boolean
+          repeat_until?: string | null
+          sent_at?: string | null
+          tag: string
+          title: string
+          url?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          fire_at?: string
+          id?: string
+          repeat_daily?: boolean
+          repeat_until?: string | null
+          sent_at?: string | null
+          tag?: string
+          title?: string
+          url?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       secret_chat_messages: {
         Row: {
           content: string
@@ -4477,6 +4520,18 @@ export type Database = {
       }
       can_send_message: { Args: { _receiver: string }; Returns: boolean }
       can_view_women_data: { Args: { _owner: string }; Returns: boolean }
+      claim_due_pushes: {
+        Args: { p_limit?: number }
+        Returns: {
+          body: string
+          id: string
+          stale: boolean
+          tag: string
+          title: string
+          url: string
+          user_id: string
+        }[]
+      }
       claim_referral: { Args: { _code: string }; Returns: boolean }
       claim_verified_partner_invites: {
         Args: { _user_id: string }
@@ -4610,6 +4665,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      register_push_subscription: {
+        Args: { p_auth: string; p_endpoint: string; p_p256dh: string }
+        Returns: undefined
       }
       request_ambassador_payout: {
         Args: {
