@@ -101,7 +101,7 @@ function ChatImage({ value, onOpen }: { value: string; onOpen: (url: string) => 
 }
 
 function ChatFileLink({ value, mine }: { value: string; mine: boolean }) {
-  const url = useChatFileUrl(value);
+  const url = useChatFileUrl(value, true);
   return (
     <a
       href={url ?? undefined}

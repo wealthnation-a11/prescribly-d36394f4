@@ -8,7 +8,9 @@ import { supabase } from "@/integrations/supabase/client";
  */
 export const CHAT_FILE_BUCKET = "chat-files";
 export const CHAT_FILE_PREFIX = "chat-files:";
-export const CHAT_FILE_LINK_SECONDS = 60 * 60;
+export const CHAT_FILE_LINK_SECONDS = 5 * 60;
+/** A link is replaced a minute before it runs out, while the conversation stays open. */
+export const CHAT_FILE_REFRESH_MS = (CHAT_FILE_LINK_SECONDS - 60) * 1000;
 
 export const chatFileRef = (path: string) => `${CHAT_FILE_PREFIX}${path}`;
 
@@ -30,17 +32,23 @@ export const signChatFile = async (value: string | null | undefined): Promise<st
   if (hit && hit.expires > Date.now()) return hit.url;
   const { data, error } = await supabase.storage.from(CHAT_FILE_BUCKET).createSignedUrl(path, CHAT_FILE_LINK_SECONDS);
   if (error || !data?.signedUrl) return null;
-  cache.set(path, { url: data.signedUrl, expires: Date.now() + (CHAT_FILE_LINK_SECONDS - 300) * 1000 });
+  cache.set(path, { url: data.signedUrl, expires: Date.now() + CHAT_FILE_REFRESH_MS - 5000 });
   return data.signedUrl;
 };
 
-export const useChatFileUrl = (value: string | null | undefined) => {
+/**
+ * `keepFresh` renews the link while the component is shown, for links a person may
+ * click later; pictures load once and do not need it.
+ */
+export const useChatFileUrl = (value: string | null | undefined, keepFresh = false) => {
   const [url, setUrl] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     setUrl(null);
-    signChatFile(value).then((u) => live && setUrl(u));
-    return () => { live = false; };
-  }, [value]);
+    const sign = () => signChatFile(value).then((u) => live && setUrl(u));
+    sign();
+    const timer = keepFresh ? window.setInterval(sign, CHAT_FILE_REFRESH_MS) : undefined;
+    return () => { live = false; if (timer) window.clearInterval(timer); };
+  }, [value, keepFresh]);
   return url;
 };

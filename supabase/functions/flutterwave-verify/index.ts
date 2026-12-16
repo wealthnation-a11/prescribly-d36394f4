@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3'
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
+import { listedPrice, needsRate, subscriptionPeriod } from '../_shared/pricing.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -110,21 +111,26 @@ serve(async (req) => {
       })
     }
 
-    // Server-side price check: the settled amount must match the listed price.
-    const BASE_FEE_USD = 7
-    const CONSULTATION_NGN = 3500
-    const YEARLY_FACTOR = 10
-    const { data: rateRow } = await supabase
-      .from('exchange_rates')
-      .select('rate')
-      .eq('target_currency', txData.currency)
-      .eq('base_currency', 'USD')
-      .maybeSingle()
-    const rate = rateRow?.rate && rateRow.rate > 0 ? rateRow.rate : 1
-    const expected = type === 'consultation'
-      ? (txData.currency === 'NGN' ? CONSULTATION_NGN : Math.round(BASE_FEE_USD / rate))
-      : Math.round((plan === 'yearly' ? 4 * YEARLY_FACTOR : 4) / rate)
-    if (Number(txData.amount) + 1e-9 < expected * 0.98) {
+    // Server-side price check: the settled amount must match the listed price
+    // in a currency the server can price. There is no fallback rate.
+    if (type !== 'subscription' && type !== 'consultation') {
+      return new Response(JSON.stringify({ status: false, message: 'Payment could not be confirmed' }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400,
+      })
+    }
+    const paidCurrency = String(txData.currency || '')
+    let rate: number | null = null
+    if (needsRate(type, paidCurrency)) {
+      const { data: rateRow } = await supabase
+        .from('exchange_rates')
+        .select('rate')
+        .eq('target_currency', paidCurrency)
+        .eq('base_currency', 'USD')
+        .maybeSingle()
+      rate = rateRow?.rate && rateRow.rate > 0 ? Number(rateRow.rate) : null
+    }
+    const expected = listedPrice(type, plan, paidCurrency, rate)
+    if (expected === null || Number(txData.amount) + 1e-9 < expected) {
       return new Response(JSON.stringify({ status: false, message: 'Payment amount does not match the listed price' }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400,
       })
@@ -149,30 +155,48 @@ serve(async (req) => {
       })
       if (cpError) console.error('Direct consultation payment insert error:', cpError)
     } else if (type === 'subscription') {
-      const now = new Date()
-      const expiresAt = new Date(now)
-      if (plan === 'yearly') {
-        expiresAt.setFullYear(expiresAt.getFullYear() + 1)
-      } else {
-        expiresAt.setMonth(expiresAt.getMonth() + 1)
+      // The period runs from the day the provider recorded the payment, so
+      // confirming the same payment again can never add time.
+      const paidAt = new Date(txData.created_at)
+      if (Number.isNaN(paidAt.getTime())) {
+        return new Response(JSON.stringify({ status: false, message: 'Payment could not be confirmed' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400,
+        })
+      }
+      const { startsAt, expiresAt } = subscriptionPeriod(plan, paidAt)
+      if (expiresAt.getTime() <= Date.now()) {
+        return new Response(JSON.stringify({ status: false, message: 'This payment has already been used' }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400,
+        })
       }
 
-      // Upsert subscription
-      const { error: subError } = await supabase
+      const { data: current } = await supabase
         .from('subscriptions')
-        .upsert({
-          user_id: user.id,
-          plan,
-          status: 'active',
-          starts_at: now.toISOString(),
-          expires_at: expiresAt.toISOString(),
-          payment_reference: txData.tx_ref,
-          amount: txData.amount,
-          currency: txData.currency,
-        }, { onConflict: 'user_id' })
+        .select('payment_reference, expires_at, status')
+        .eq('user_id', user.id)
+        .maybeSingle()
+      const alreadyApplied = current?.payment_reference === txData.tx_ref
+      const wouldShorten = current?.status === 'active' && current?.expires_at
+        && new Date(current.expires_at).getTime() >= expiresAt.getTime()
 
-      if (subError) {
-        console.error('Subscription upsert error:', subError)
+      if (!alreadyApplied && !wouldShorten) {
+        const { error: subError } = await supabase
+          .from('subscriptions')
+          .upsert({
+            user_id: user.id,
+            plan,
+            status: 'active',
+            starts_at: startsAt.toISOString(),
+            expires_at: expiresAt.toISOString(),
+            payment_reference: txData.tx_ref,
+            amount: txData.amount,
+            currency: txData.currency,
+          }, { onConflict: 'user_id' })
+
+        if (subError) {
+          console.error('Subscription upsert error:', subError.message)
+          throw new Error('Subscription could not be activated')
+        }
       }
     } else if (type === 'consultation' && consultationSessionId) {
       // New consultation flow: settle the consultation session

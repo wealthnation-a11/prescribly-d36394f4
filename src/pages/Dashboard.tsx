@@ -3,14 +3,17 @@ import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useDoctorApproval } from "@/hooks/useDoctorApproval";
+import { doctorHome } from "@/lib/doctorAccess";
 
 const Dashboard = () => {
   const { user, userProfile, loading: authLoading } = useAuth();
   const { role, isAdmin, isDoctor, isPatient, loading: roleLoading } = useUserRole();
   const { needsSubscription, loading: subLoading, isLegacyUser } = useSubscription();
+  const { verification_status, isLoading: approvalLoading } = useDoctorApproval();
 
   // Show loading while checking authentication, role and subscription
-  if (authLoading || roleLoading || subLoading) {
+  if (authLoading || roleLoading || subLoading || (!!user && approvalLoading)) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center space-y-4">
@@ -36,6 +39,11 @@ const Dashboard = () => {
     return <Navigate to="/admin" replace />;
   }
   
+  // A doctor applicant who is not approved yet waits on the review screen.
+  if (doctorHome(role, verification_status) === "pending") {
+    return <Navigate to="/doctor-pending-approval" replace />;
+  }
+
   if (isDoctor) {
     return <Navigate to="/doctor-dashboard" replace />;
   }

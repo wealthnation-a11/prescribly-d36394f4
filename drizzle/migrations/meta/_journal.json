@@ -169,6 +169,13 @@
       "when": 1797348146283,
       "tag": "0023_partner_sharing_scopes_delivery_code_for_pharmacies_approved_doctor_availability",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797384882988,
+      "tag": "0024_doctor_role_only_after_approval",
+      "breakpoints": true
     }
   ]
 }

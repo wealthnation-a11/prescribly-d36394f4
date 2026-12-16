@@ -1,16 +1,13 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3'
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts'
+import { listedPrice, needsRate } from '../_shared/pricing.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-// Server-side price list — the client never decides what a service costs.
-const BASE_FEE_USD = 7
-const CONSULTATION_NGN = 3500
-const YEARLY_FACTOR = 10 // yearly = 10x monthly (2 months free)
 
 // Payment return destinations are restricted to the app's own exact origins.
 const ALLOWED_HOSTS = ['prescriblycare.lovable.app', 'prescriblycare.com', 'www.prescriblycare.com']
@@ -37,23 +34,16 @@ const paymentSchema = z.object({
   amount: z.number().positive().max(1000000),
   type: z.enum(['subscription', 'consultation']),
   plan: z.enum(['monthly', 'yearly']).optional(),
-  currency: z.string().length(3).optional(),
+  currency: z.string().regex(/^[A-Z]{3}$/).optional(),
   appointment_id: z.string().uuid().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  // Only these details are ever stored with a payment; anything else is dropped.
+  metadata: z.object({
+    appointment_id: z.string().uuid().optional(),
+    consultation_session_id: z.string().uuid().optional(),
+    doctor_id: z.string().uuid().optional(),
+    client_ref: z.string().max(100).regex(/^[\w.:-]+$/).optional(),
+  }).strip().optional(),
 })
-
-function expectedAmount(
-  type: 'subscription' | 'consultation',
-  plan: string | undefined,
-  currency: string,
-  rate: number
-): number {
-  if (type === 'consultation') {
-    return currency === 'NGN' ? CONSULTATION_NGN : Math.round(BASE_FEE_USD / rate)
-  }
-  const baseUSD = plan === 'yearly' ? BASE_FEE_USD * YEARLY_FACTOR : BASE_FEE_USD
-  return Math.round(baseUSD / rate)
-}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -95,22 +85,9 @@ serve(async (req) => {
 
     const { email, amount, type, plan, currency = 'USD', appointment_id, metadata: extraMetadata } = validation.data
 
-    const metadataAppointmentId = typeof extraMetadata?.appointment_id === 'string'
-      ? extraMetadata.appointment_id
-      : undefined
-    const metadataSessionValue = extraMetadata?.consultation_session_id
-    const consultationSessionId = typeof metadataSessionValue === 'string' ? metadataSessionValue : undefined
+    const metadataAppointmentId = extraMetadata?.appointment_id
+    const consultationSessionId = extraMetadata?.consultation_session_id
 
-    if (metadataAppointmentId !== undefined && !z.string().uuid().safeParse(metadataAppointmentId).success) {
-      return new Response(JSON.stringify({ error: 'Invalid appointment reference' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
-    if (metadataSessionValue !== undefined && (!consultationSessionId || !z.string().uuid().safeParse(consultationSessionId).success)) {
-      return new Response(JSON.stringify({ error: 'Invalid consultation reference' }), {
-        status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
-    }
     if (appointment_id && metadataAppointmentId && appointment_id !== metadataAppointmentId) {
       return new Response(JSON.stringify({ error: 'Conflicting appointment references' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -125,15 +102,24 @@ serve(async (req) => {
       throw new Error('Payment provider not configured')
     }
 
-    // Resolve the exchange rate for the requested currency and verify the price server-side.
-    const { data: rateRow } = await supabase
-      .from('exchange_rates')
-      .select('rate')
-      .eq('target_currency', currency)
-      .eq('base_currency', 'USD')
-      .maybeSingle()
-    const rate = rateRow?.rate && rateRow.rate > 0 ? rateRow.rate : 1
-    const expected = expectedAmount(type, plan, currency, rate)
+    // Only currencies the server can price are offered; there is no fallback rate.
+    let rate: number | null = null
+    if (needsRate(type, currency)) {
+      const { data: rateRow } = await supabase
+        .from('exchange_rates')
+        .select('rate')
+        .eq('target_currency', currency)
+        .eq('base_currency', 'USD')
+        .maybeSingle()
+      rate = rateRow?.rate && rateRow.rate > 0 ? Number(rateRow.rate) : null
+    }
+    const expected = listedPrice(type, plan, currency, rate)
+    if (expected === null) {
+      return new Response(JSON.stringify({ error: 'This currency is not available for this payment' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
     // The price is fixed by the server: no tolerance, so a caller cannot pay less.
     if (amount !== expected) {
       return new Response(JSON.stringify({
@@ -187,11 +173,6 @@ serve(async (req) => {
 
     const tx_ref = `flw-${type}-${user.id}-${Date.now()}`
 
-    // Caller metadata cannot override the payer identity or the payment type.
-    const safeExtra = (extraMetadata && typeof extraMetadata === 'object')
-      ? Object.fromEntries(Object.entries(extraMetadata).filter(([k]) => !['user_id', 'type', 'plan', 'appointment_id', 'consultation_session_id'].includes(k)))
-      : {}
-
     const paymentPayload: Record<string, unknown> = {
       tx_ref,
       amount,
@@ -210,8 +191,9 @@ serve(async (req) => {
         logo: 'https://prescriblycare.lovable.app/__l5e/assets-v1/abc4acb3-95f1-46d4-a47a-859a56b565e2/prescriblycare-header-logo.png',
       },
       meta: {
-        ...safeExtra,
         user_id: user.id,
+        doctor_id: extraMetadata?.doctor_id || '',
+        client_ref: extraMetadata?.client_ref || '',
         type,
         plan: plan || '',
         appointment_id: appointmentId || '',

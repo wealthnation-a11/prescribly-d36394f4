@@ -45,6 +45,27 @@ serve(async (req) => {
   }
 
   try {
+    // The medical catalogue is for signed-in accounts; our own services may also call this.
+    const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const authHeader = req.headers.get('Authorization') ?? '';
+    const fromPlatform = SERVICE_KEY !== '' && authHeader === `Bearer ${SERVICE_KEY}`;
+    let callerId: string | null = null;
+    if (!fromPlatform) {
+      const caller = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data: { user: callerUser } } = authHeader ? await caller.auth.getUser() : { data: { user: null } };
+      if (!callerUser) {
+        return new Response(JSON.stringify({ error: 'Authentication required' }), {
+          status: 401,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+      callerId = callerUser.id;
+    }
+
     const body = await req.json();
     
     // Validate input using Zod
@@ -105,10 +126,9 @@ serve(async (req) => {
       .slice(0, 5);
 
     // Store results in user history
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
+    if (callerId) {
       await supabase.from('user_history').insert({
-        user_id: user.id,
+        user_id: callerId,
         session_id: sessionId,
         symptoms_reported: parsedSymptoms.map(s => s.text),
         bayesian_results: topResults,
@@ -133,7 +153,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Bayesian diagnosis error:', error);
     return new Response(JSON.stringify({ 
-      error: error.message || 'An error occurred during diagnosis'
+      error: 'An error occurred during diagnosis'
     }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }

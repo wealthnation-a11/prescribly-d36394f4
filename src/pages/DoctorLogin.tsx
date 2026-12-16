@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDoctorApproval } from "@/hooks/useDoctorApproval";
+import { doctorHome } from "@/lib/doctorAccess";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Eye, EyeOff } from "lucide-react";
@@ -16,15 +18,20 @@ export const DoctorLogin = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { signIn, signOut, user } = useAuth();
-  const { isDoctor, loading: roleLoading } = useUserRole();
+  const { role, loading: roleLoading } = useUserRole();
+  const { verification_status, isLoading: approvalLoading } = useDoctorApproval();
   const { toast } = useToast();
   const navigate = useNavigate();
 
   // Check if user is already logged in and is a doctor
   useEffect(() => {
-    if (user && !roleLoading) {
-      if (isDoctor) {
+    if (user && !roleLoading && !approvalLoading) {
+      const home = doctorHome(role, verification_status);
+      if (home === "dashboard") {
         navigate("/doctor-dashboard");
+      } else if (home === "pending") {
+        // Applied but not approved yet: show the review screen, not an error.
+        navigate("/doctor-pending-approval");
       } else {
         // User is logged in but not a doctor - sign them out
         signOut();
@@ -35,7 +42,7 @@ export const DoctorLogin = () => {
         });
       }
     }
-  }, [user, isDoctor, roleLoading, navigate, signOut, toast]);
+  }, [user, role, verification_status, roleLoading, approvalLoading, navigate, signOut, toast]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
