@@ -176,6 +176,13 @@
       "when": 1797384882988,
       "tag": "0024_doctor_role_only_after_approval",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797385205986,
+      "tag": "0025_ceo_welcome_email_queue",
+      "breakpoints": true
     }
   ]
 }

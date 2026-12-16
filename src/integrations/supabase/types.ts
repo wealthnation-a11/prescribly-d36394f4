@@ -4105,6 +4105,37 @@ export type Database = {
         }
         Relationships: []
       }
+      welcome_emails: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          email: string
+          first_name: string
+          queued_at: string
+          sent_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          email: string
+          first_name?: string
+          queued_at?: string
+          sent_at?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          email?: string
+          first_name?: string
+          queued_at?: string
+          sent_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       wellness_alarm_queue: {
         Row: {
           body: string
@@ -4570,6 +4601,14 @@ export type Database = {
           tag: string
           title: string
           url: string
+          user_id: string
+        }[]
+      }
+      claim_due_welcome_emails: {
+        Args: { p_delay_minutes: number; p_limit?: number }
+        Returns: {
+          email: string
+          first_name: string
           user_id: string
         }[]
       }
