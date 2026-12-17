@@ -30,6 +30,8 @@ Deno.serve(async (req) => {
       console.error('welcome email run failed', (e as { code?: string })?.code ?? 'unknown');
       return { sent: 0, failed: 0 };
     });
+    // Counts only: no addresses, names or health details in scheduled-run logs.
+    console.log('welcome email check', JSON.stringify(welcome));
 
     const { data, error } = await admin.rpc('claim_due_pushes', { p_limit: 300 });
     if (error) throw error;

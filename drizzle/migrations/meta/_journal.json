@@ -183,6 +183,13 @@
       "when": 1797385205986,
       "tag": "0025_ceo_welcome_email_queue",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797478194193,
+      "tag": "0026_welcome_email_queue_guarantees",
+      "breakpoints": true
     }
   ]
 }

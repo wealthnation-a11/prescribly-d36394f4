@@ -13,13 +13,13 @@ const escapeHtml = (s: string) =>
 const POINTS: { icon: string; title: string; text: string }[] = [
   {
     icon: "🩺",
-    title: "Instant consultations",
-    text: "Connect with licensed medical specialists over secure chat, phone or video in minutes, day or night. No queues, no hassle.",
+    title: "Care that fits your day",
+    text: "Book a consultation with a doctor over chat, phone or video, without a trip to the waiting room.",
   },
   {
     icon: "💊",
     title: "Medication at your doorstep",
-    text: "Your prescribed medications are dispensed by accredited partner pharmacies and brought straight to you with tracked, discreet delivery.",
+    text: "Order your prescribed medications from partner pharmacies and follow your delivery from your dashboard.",
   },
   {
     icon: "🌿",
@@ -28,8 +28,8 @@ const POINTS: { icon: string; title: string; text: string }[] = [
   },
   {
     icon: "🔒",
-    title: "Total privacy",
-    text: "Your health records, consultations and lab results are encrypted and protected by strict clinical-grade security.",
+    title: "Your health, in one place",
+    text: "Keep track of your consultations, prescriptions and lab results, so it is easier to stay on top of your care.",
   },
 ];
 
@@ -50,7 +50,7 @@ export function buildWelcomeEmail(firstName: string): { subject: string; html: s
       <p ${p}>I wanted to personally welcome you to PrescriblyCare.</p>
       <p ${p}>We all know how exhausting healthcare used to be: waking up sick, sitting in congested clinic waiting rooms for hours, and queuing at pharmacies just to get routine relief.</p>
       <p ${p}><strong>We built PrescriblyCare to change that forever.</strong></p>
-      <p ${p}>From this moment on, world-class healthcare revolves around your schedule, your comfort and your home:</p>
+      <p ${p}>From this moment on, healthcare can revolve around your schedule, your comfort and your home:</p>
       ${POINTS.map((pt) => `
       <div style="background:#eff6ff;border-radius:12px;padding:14px 16px;margin:0 0 10px;line-height:1.5">
         <strong>${pt.icon} ${pt.title}</strong><br>
@@ -79,7 +79,7 @@ export function buildWelcomeEmail(firstName: string): { subject: string; html: s
     "",
     "We built PrescriblyCare to change that forever.",
     "",
-    "From this moment on, world-class healthcare revolves around your schedule, your comfort and your home:",
+    "From this moment on, healthcare can revolve around your schedule, your comfort and your home:",
     "",
     ...POINTS.map((pt) => `- ${pt.title}: ${pt.text}`),
     "",

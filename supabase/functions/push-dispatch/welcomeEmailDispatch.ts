@@ -5,8 +5,15 @@ import { buildWelcomeEmail, WELCOME_DELAY_MINUTES, WELCOME_FROM } from './welcom
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/resend';
 
 type DueWelcome = { user_id: string; email: string; first_name: string };
-// deno-lint-ignore no-explicit-any
-type Admin = any;
+declare const Deno: { env: { get(name: string): string | undefined } };
+type Admin = {
+  rpc(name: string, args: Record<string, number>): PromiseLike<{ data: unknown; error: unknown }>;
+  from(name: string): {
+    update(values: Record<string, string>): {
+      eq(name: string, value: string): PromiseLike<{ error: { code?: string } | null }>;
+    };
+  };
+};
 
 export async function sendDueWelcomeEmails(admin: Admin): Promise<{ sent: number; failed: number }> {
   const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');

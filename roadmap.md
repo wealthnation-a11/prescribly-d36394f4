@@ -85,3 +85,9 @@
 - [ ] Not viewed signed in: the code box on the delivery dashboard and the code card on the customer's order page.
 - Open question for owner: accounts created before the emailed code step cannot be linked as partners until they confirm their email (no confirm step exists for them yet); with a single admin, that admin's own payout cannot be approved.
 
+
+## CEO welcome email (16 Dec)
+- [x] Queue every new account automatically and require a verified email before the five-minute delay.
+- [x] Send through Resend from Bonaventure Joshua Augustine at no-reply@prescriblycare.com, without a Dr. title. Reuse the existing every-minute sender.
+- [x] Checked the five-minute delay and duplicate claims in the database (temporary changes undone), seven welcome-email tests and all 56 regression tests. The live scheduled sender logged a successful welcome check; compilation passed. No real email has been sent yet.
+- [ ] Send a real test copy. Waiting for the owner's chosen recipient address.
