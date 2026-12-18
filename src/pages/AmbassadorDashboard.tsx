@@ -13,7 +13,7 @@ import { toast } from "sonner";
 import { usePageSEO } from "@/hooks/usePageSEO";
 import { useAmbassadorPayouts, useAmbassadorSummary, useRequestPayout } from "@/hooks/useAmbassador";
 import { AmbassadorJoinBanner } from "@/components/ambassador/AmbassadorJoinBanner";
-import { milestone, naira, NIGERIAN_BANKS, referralLink, REFERRAL_REWARD_NAIRA } from "@/lib/ambassador";
+import { AMBASSADOR_COMMUNITY_URL, milestone, naira, NIGERIAN_BANKS, referralLink, REFERRAL_REWARD_NAIRA } from "@/lib/ambassador";
 
 const STATUS_STYLE: Record<string, string> = {
   pending: "bg-amber-100 text-amber-800",
@@ -109,6 +109,12 @@ export default function AmbassadorDashboard() {
               </p>
             </section>
 
+            <Card>
+              <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <div className="flex-1"><h2 className="font-semibold">You’re one of our MVPs</h2><p className="text-sm text-muted-foreground mt-1">Join our WhatsApp community for ambassador updates and encouragement. Joining is optional.</p></div>
+                <Button asChild><a href={AMBASSADOR_COMMUNITY_URL} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4 mr-2" />Join WhatsApp Community</a></Button>
+              </CardContent>
+            </Card>
             {/* KPIs */}
             <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               {[

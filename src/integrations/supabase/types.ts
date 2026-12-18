@@ -2447,6 +2447,46 @@ export type Database = {
         }
         Relationships: []
       }
+      onboarding_emails: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          first_name: string
+          id: string
+          kind: string
+          organization: string
+          queued_at: string
+          referral_code: string
+          sent_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          first_name?: string
+          id?: string
+          kind: string
+          organization?: string
+          queued_at?: string
+          referral_code?: string
+          sent_at?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          first_name?: string
+          id?: string
+          kind?: string
+          organization?: string
+          queued_at?: string
+          referral_code?: string
+          sent_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           created_at: string
@@ -3523,6 +3563,25 @@ export type Database = {
           quantity?: number
           remedy_id?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      sleep_preferences: {
+        Row: {
+          bedtime: string
+          user_id: string
+          wake_time: string
+        }
+        ComputedFields: never
+        Insert: {
+          bedtime?: string
+          user_id: string
+          wake_time?: string
+        }
+        Update: {
+          bedtime?: string
+          user_id?: string
+          wake_time?: string
         }
         Relationships: []
       }
@@ -4612,6 +4671,17 @@ export type Database = {
           user_id: string
         }[]
       }
+      claim_onboarding_emails: {
+        Args: { p_limit?: number; p_user_id?: string }
+        Returns: {
+          email: string
+          first_name: string
+          id: string
+          kind: string
+          organization: string
+          referral_code: string
+        }[]
+      }
       claim_referral: { Args: { _code: string }; Returns: boolean }
       claim_verified_partner_invites: {
         Args: { _user_id: string }
@@ -4729,6 +4799,10 @@ export type Database = {
       my_pharmacy_id: { Args: Record<PropertyKey, never>; Returns: string }
       pharmacy_serves_patient: { Args: { _patient: string }; Returns: boolean }
       record_blog_post_view: { Args: { _post_id: string }; Returns: undefined }
+      record_steps: {
+        Args: { p_date: string; p_delta: number; p_goal: number }
+        Returns: number
+      }
       refresh_daily_challenges: {
         Args: Record<PropertyKey, never>
         Returns: {

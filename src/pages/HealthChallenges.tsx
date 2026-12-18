@@ -1,3 +1,6 @@
+import { localDate, sleepHours } from "@/lib/sleep";
+import { createStepSaveQueue } from "@/lib/stepSaveQueue";
+import { requestMotionAccess } from "@/lib/motionAccess";
 import { Logo } from "@/components/Logo";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -30,9 +33,9 @@ type FeatureKey = keyof typeof FEATURES;
 const ORDER: FeatureKey[] = ["sleep", "water", "steps", "medication", "meditation"];
 
 /* ───────────────────────── helpers ───────────────────────── */
-const todayISO = () => new Date().toISOString().slice(0, 10);
+const todayISO = localDate;
 const dateNDaysAgo = (n: number) => {
-  const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10);
+  const d = new Date(); d.setDate(d.getDate() - n); return localDate(d);
 };
 const last7Dates = () => {
   const arr: string[] = [];
@@ -161,7 +164,7 @@ type SleepRow = {
   notes: string | null;
 };
 type SleepSchedule = { bedtime: string; wake: string };
-const SLEEP_SCHED_KEY = (uid: string) => `sleep_schedule_${uid}`;
+
 
 const fmt12 = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -170,13 +173,7 @@ const fmt12 = (hhmm: string) => {
   return `${hour}:${(m || 0).toString().padStart(2, "0")} ${period}`;
 };
 
-const hoursBetween = (bed: string, wake: string) => {
-  const [bh, bm] = bed.split(":").map(Number);
-  const [wh, wm] = wake.split(":").map(Number);
-  let mins = wh * 60 + wm - (bh * 60 + bm);
-  if (mins <= 0) mins += 24 * 60;
-  return Math.round((mins / 60) * 10) / 10;
-};
+const hoursBetween = sleepHours;
 
 const DREAMS = [
   { k: "none", l: "No dreams" },
@@ -227,13 +224,7 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
   const [loading, setLoading] = useState(true);
   const [todayRow, setTodayRow] = useState<SleepRow | null>(null);
   const [trend, setTrend] = useState<SleepRow[]>([]);
-  const [sched, setSched] = useState<SleepSchedule>(() => {
-    try {
-      const raw = localStorage.getItem(SLEEP_SCHED_KEY(userId));
-      if (raw) return JSON.parse(raw);
-    } catch {}
-    return { bedtime: "22:30", wake: "06:30" };
-  });
+  const [sched, setSched] = useState<SleepSchedule>({ bedtime: "22:30", wake: "06:30" });
   const [editing, setEditing] = useState<null | "bedtime" | "wake">(null);
   const [logOpen, setLogOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -251,10 +242,16 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data: rows } = await supabase
+    const { data: rows, error } = await supabase
       .from("user_sleep_log")
       .select("date, hours_slept, quality, bedtime, wake_time, awakenings, dream_type, mood_on_wake, restfulness, late_caffeine, screens_before_bed, notes")
       .eq("user_id", userId).gte("date", dateNDaysAgo(6)).order("date");
+    if (error) { setLoading(false); toast({ title: "Could not load sleep", description: "Please refresh and try again.", variant: "destructive" }); return; }
+    const { data: preference } = await supabase.from("sleep_preferences").select("bedtime,wake_time").eq("user_id", userId).maybeSingle();
+    if (preference) setSched({ bedtime: preference.bedtime.slice(0,5), wake: preference.wake_time.slice(0,5) });
+    const saved = (rows ?? []).find(r => r.date === todayISO());
+    if (saved) setForm(f => ({ ...f, bedtime: saved.bedtime?.slice(0,5) ?? f.bedtime, wake: saved.wake_time?.slice(0,5) ?? f.wake, restfulness: saved.restfulness ?? 3, awakenings: saved.awakenings ?? 0, dream_type: saved.dream_type ?? 'none', mood_on_wake: saved.mood_on_wake ?? 'okay', notes: saved.notes ?? '', late_caffeine: saved.late_caffeine ?? false, screens_before_bed: saved.screens_before_bed ?? false }));
+    else if (preference) setForm(f => ({...f, bedtime: preference.bedtime.slice(0,5), wake: preference.wake_time.slice(0,5)}));
     const map = new Map<string, SleepRow>();
     ((rows ?? []) as any[]).forEach((r) => map.set(r.date, r as SleepRow));
     setTrend(last7Dates().map(d => map.get(d) ?? ({ date: d, hours_slept: 0 } as SleepRow)));
@@ -263,11 +260,13 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
   }, [userId]);
   useEffect(() => { load(); }, [load]);
 
-  const saveSchedule = (patch: Partial<SleepSchedule>) => {
+  const saveSchedule = async (patch: Partial<SleepSchedule>) => {
     const next = { ...sched, ...patch };
+    if (!sleepHours(next.bedtime, next.wake)) { toast({ title: "Choose different bedtime and wake times", variant: "destructive" }); setEditing(null); return; }
+    const { error } = await supabase.from('sleep_preferences').upsert({user_id:userId,bedtime:next.bedtime,wake_time:next.wake});
+    if (error) { toast({title:"Schedule could not be saved",variant:"destructive"}); return; }
     setSched(next);
     setForm(f => ({ ...f, bedtime: next.bedtime, wake: next.wake }));
-    localStorage.setItem(SLEEP_SCHED_KEY(userId), JSON.stringify(next));
     const [bh, bm] = next.bedtime.split(":").map(Number);
     const bed = new Date(); bed.setHours(bh, bm, 0, 0);
     void queuePhoneReminders([{
@@ -281,6 +280,8 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
   const formHours = hoursBetween(form.bedtime, form.wake);
 
   const logSleep = async () => {
+    if (saving) return;
+    if (!formHours) { toast({title:"Enter different bedtime and wake times",variant:"destructive"}); return; }
     setSaving(true);
     const payload = {
       user_id: userId,
@@ -314,7 +315,7 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
   if (loading) return <SectionLoading />;
 
   const anyData = !!todayRow || trend.some(t => Number(t.hours_slept ?? 0) > 0);
-  if (!anyData) {
+  if (!anyData && !logOpen) {
     return (
       <EmptyState feature="sleep"
         title="Start your sleep journey"
@@ -414,12 +415,12 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Went to bed</Label>
-              <input type="time" value={form.bedtime} onChange={e => setForm(f => ({ ...f, bedtime: e.target.value }))}
+              <input aria-label="Went to bed" type="time" value={form.bedtime} onChange={e => setForm(f => ({ ...f, bedtime: e.target.value }))}
                 className="w-full bg-transparent border-0 border-b text-white text-lg py-2 outline-none" style={{ borderColor: BORDER }} />
             </div>
             <div>
               <Label>Woke up</Label>
-              <input type="time" value={form.wake} onChange={e => setForm(f => ({ ...f, wake: e.target.value }))}
+              <input aria-label="Woke up" type="time" value={form.wake} onChange={e => setForm(f => ({ ...f, wake: e.target.value }))}
                 className="w-full bg-transparent border-0 border-b text-white text-lg py-2 outline-none" style={{ borderColor: BORDER }} />
             </div>
           </div>
@@ -725,12 +726,13 @@ const StepsSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
   }, [userId]);
   useEffect(() => { load(); }, [load]);
 
-  const persist = useCallback(async (count: number, goal: number) => {
-    const { error } = await supabase.from("user_steps").upsert(
-      { user_id: userId, date: todayISO(), step_count: count, goal, goal_reached: count >= goal },
-      { onConflict: "user_id,date" }
-    );
+  const persist = useCallback(async (delta: number, goal: number) => {
+    const { data, error } = await supabase.rpc("record_steps", {p_delta:delta,p_goal:goal,p_date:todayISO()});
     if (error) { toast({ title: "Update failed", description: error.message, variant: "destructive" }); return false; }
+    const total = Number(data);
+    todayRef.current = { step_count: total, goal };
+    setToday({step_count:total,goal});
+    setWeek(w => w.map(r => r.date===todayISO() ? {...r,steps:total} : r));
     return true;
   }, [userId]);
 
@@ -746,33 +748,37 @@ const StepsSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
   const addSteps = async (delta: number) => {
     const cur = todayRef.current;
     if (!cur || !delta) return;
-    const next = Math.max(0, cur.step_count + delta);
-    const ok = await persist(next, cur.goal);
-    if (!ok) return;
-    setToday({ ...cur, step_count: next });
+    const ok = await persist(delta, cur.goal);
+    if (!ok) throw new Error("Steps could not be saved");
+    const next = todayRef.current!.step_count;
     const milestones = Math.floor(next / 1000) - Math.floor(cur.step_count / 1000);
     if (milestones > 0) await awardPoints("steps_1000", milestones);
     onChange();
   };
 
-  /* live pedometer: buffer detected steps and flush to the database every 5s */
+  const addRef = useRef(addSteps);
+  addRef.current = addSteps;
+  const saver = useRef(createStepSaveQueue(delta => addRef.current(delta)));
+  const flush = () => saver.current.flush().catch(() => {});
   useEffect(() => {
     if (!tracking) return;
     const id = window.setInterval(() => {
       const n = pending.current;
-      if (n > 0) { pending.current = 0; void addSteps(n); }
+      if (n > 0) { pending.current = 0; saver.current.add(n); void flush(); }
+      else if (saver.current.pending) void flush();
     }, 5000);
     return () => {
       window.clearInterval(id);
-      const n = pending.current;
-      if (n > 0) { pending.current = 0; void addSteps(n); }
+      const n = pending.current; pending.current = 0;
+      saver.current.add(n); void flush();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tracking]);
 
   const toggleTracking = async () => {
     if (!tracking) {
+      if (!(await requestMotionAccess())) { toast({title:"Motion access is needed",description:"Allow motion sensors on your phone, or use the quick add buttons.",variant:"destructive"}); return; }
       if (!todayRef.current) await setupSteps();
+      if (!todayRef.current) return;
       setSessionSteps(0);
       pending.current = 0;
       setTracking(true);
@@ -795,7 +801,7 @@ const StepsSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
     );
   }
 
-  const steps = (today?.step_count ?? 0) + pending.current;
+  const steps = (today?.step_count ?? 0) + pending.current + saver.current.pending;
   const stepsGoal = today?.goal ?? 10000;
   const kcal = Math.round(steps * 0.04);
   const kcalGoal = Math.round(stepsGoal * 0.05);
@@ -854,7 +860,7 @@ const StepsSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-6 px-6">
         {[500, 1000, 2500, 5000].map(v => (
-          <button key={v} type="button" onClick={() => addSteps(v)}
+          <button key={v} type="button" onClick={() => { saver.current.add(v); void flush(); }}
             className="shrink-0 h-11 px-5 rounded-full text-[13px] font-medium whitespace-nowrap"
             style={{ color: amber, border: `1px solid ${amber}66`, background: `${amber}10` }}>
             +{v.toLocaleString()}

@@ -34,6 +34,8 @@ export function useJoinAmbassador() {
     mutationFn: async () => {
       const { error } = await supabase.rpc("join_ambassador_program" as any);
       if (error) throw error;
+      // The recipient comes from the session; failure leaves the durable queue for the timer.
+      void supabase.functions.invoke('send-onboarding-welcome', { body: {} });
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["ambassador-summary"] }),
   });

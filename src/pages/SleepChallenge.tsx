@@ -1,3 +1,5 @@
+import { localDate, sleepHours, sleepQualityName } from "@/lib/sleep";
+import { awardPoints } from "@/lib/wellnessPoints";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -45,6 +47,7 @@ const SleepChallenge = () => {
 
   const { user } = useAuth();
   const { toast } = useToast();
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [todaySleep, setTodaySleep] = useState<SleepLog | null>(null);
   const [weeklyLogs, setWeeklyLogs] = useState<SleepLog[]>([]);
@@ -62,19 +65,20 @@ const SleepChallenge = () => {
 
   const loadSleepData = async () => {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDate();
       const weekAgo = new Date();
-      weekAgo.setDate(weekAgo.getDate() - 7);
-      const weekAgoStr = weekAgo.toISOString().split('T')[0];
+      weekAgo.setDate(weekAgo.getDate() - 6);
+      const weekAgoStr = localDate(weekAgo);
 
       // Fetch today's log using raw query since table is new
-      const { data: todayData } = await supabase
+      const { data: todayData, error: todayError } = await supabase
         .from('user_sleep_log' as any)
         .select('*')
         .eq('user_id', user!.id)
         .eq('date', today)
-        .single();
+        .maybeSingle();
 
+      if (todayError) throw todayError;
       const qMap: Record<string, number> = { poor: 1, fair: 2, okay: 3, good: 4, excellent: 5 };
       const toLog = (r: any): SleepLog => {
         const hours = Number(r.hours_slept ?? 0);
@@ -86,7 +90,9 @@ const SleepChallenge = () => {
       };
 
       if (todayData) {
-        setTodaySleep(toLog(todayData));
+        const log = toLog(todayData);
+        setTodaySleep(log);
+        setBedtime(log.bedtime.slice(0,5)); setWakeTime(log.wake_time.slice(0,5)); setSleepQuality([log.sleep_quality]);
       }
 
       // Fetch weekly logs
@@ -109,7 +115,7 @@ const SleepChallenge = () => {
       for (let i = 0; i < sortedLogs.length; i++) {
         const expectedDate = new Date(today);
         expectedDate.setDate(expectedDate.getDate() - i);
-        const expectedStr = expectedDate.toISOString().split('T')[0];
+        const expectedStr = localDate(expectedDate);
 
         if (sortedLogs[i]?.date === expectedStr) {
           currentStreak++;
@@ -130,30 +136,17 @@ const SleepChallenge = () => {
     }
   };
 
-  const calculateSleepHours = (bed: string, wake: string): number => {
-    const [bedH, bedM] = bed.split(':').map(Number);
-    const [wakeH, wakeM] = wake.split(':').map(Number);
-    
-    let bedMinutes = bedH * 60 + bedM;
-    let wakeMinutes = wakeH * 60 + wakeM;
-    
-    // If wake time is earlier than bed time, add 24 hours worth of minutes
-    if (wakeMinutes <= bedMinutes) {
-      wakeMinutes += 24 * 60;
-    }
-    
-    return (wakeMinutes - bedMinutes) / 60;
-  };
+  const calculateSleepHours = sleepHours;
 
   const logSleep = async () => {
-    if (!user?.id) return;
-
+    if (!user?.id || saving) return;
+    if (!sleepHours(bedtime,wakeTime)) {toast({title:"Enter different bedtime and wake times",variant:"destructive"});return;}
+    setSaving(true);
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDate();
       const sleepHours = calculateSleepHours(bedtime, wakeTime);
       const goalReached = sleepHours >= 7 && sleepHours <= 9;
 
-      const qNames = ['poor', 'poor', 'fair', 'okay', 'good', 'excellent'];
       const { error } = await supabase
         .from('user_sleep_log' as any)
         .upsert({
@@ -162,28 +155,19 @@ const SleepChallenge = () => {
           bedtime,
           wake_time: wakeTime,
           hours_slept: Number(sleepHours.toFixed(2)),
-          quality: qNames[sleepQuality[0]] ?? 'okay',
+          quality: sleepQualityName(sleepQuality[0]),
           restfulness: sleepQuality[0],
         }, {
           onConflict: 'user_id,date'
         });
 
       if (error) throw error;
-      void goalReached;
-      try { await supabase.rpc('award_wellness_points' as any, { _activity: 'sleep_logged', _qty: 1 }); } catch { /* points optional */ }
-
-      // Award points if goal reached
-      if (goalReached) {
-        await (supabase.rpc as any)('update_user_points', {
-          user_uuid: user.id,
-          points_to_add: 15
-        });
-      }
+      await awardPoints("sleep_logged", 1);
 
       toast({
         title: goalReached ? "Great sleep! 🌙" : "Sleep logged",
         description: goalReached 
-          ? `${sleepHours.toFixed(1)} hours of quality rest! +15 points` 
+          ? `${sleepHours.toFixed(1)} hours of quality rest!` 
           : `${sleepHours.toFixed(1)} hours logged. Aim for 7-9 hours!`
       });
 
@@ -192,14 +176,14 @@ const SleepChallenge = () => {
       console.error('Error logging sleep:', error);
       toast({
         title: "Error",
-        description: "Failed to log sleep data",
+        description: "Failed to log sleep data. Please try again.",
         variant: "destructive"
       });
-    }
+    } finally { setSaving(false); }
   };
 
   const getQualityLabel = (value: number) => {
-    const labels = ['Very Poor', 'Poor', 'Fair', 'Good', 'Excellent'];
+    const labels = ['Poor', 'Fair', 'Okay', 'Good', 'Excellent'];
     return labels[value - 1] || 'Fair';
   };
 
@@ -250,7 +234,7 @@ const SleepChallenge = () => {
           </div>
           <Badge variant="secondary" className="bg-primary/10 text-primary">
             <Trophy className="w-3 h-3 mr-1" />
-            15 pts/day
+            10 pts/day
           </Badge>
         </div>
 
@@ -347,6 +331,7 @@ const SleepChallenge = () => {
                 </span>
               </Label>
               <Slider
+                aria-label="Sleep Quality"
                 value={sleepQuality}
                 onValueChange={setSleepQuality}
                 min={1}
@@ -374,12 +359,12 @@ const SleepChallenge = () => {
             <Button 
               onClick={logSleep} 
               className="w-full"
-              disabled={!!todaySleep}
+              disabled={saving}
             >
-              {todaySleep ? (
+              {saving ? "Saving…" : todaySleep ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 mr-2" />
-                  Already Logged Today
+                  Update Sleep
                 </>
               ) : (
                 <>
@@ -415,7 +400,7 @@ const SleepChallenge = () => {
               {Array.from({ length: 7 }, (_, i) => {
                 const date = new Date();
                 date.setDate(date.getDate() - (6 - i));
-                const dateStr = date.toISOString().split('T')[0];
+                const dateStr = localDate(date);
                 const log = weeklyLogs.find(l => l.date === dateStr);
                 const dayName = date.toLocaleDateString('en', { weekday: 'short' });
 

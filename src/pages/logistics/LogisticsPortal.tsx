@@ -81,6 +81,7 @@ export default function LogisticsPortal() {
         password: form.password,
         options: {
           data: {
+            account_type: "logistics",
             first_name: form.contact_person.split(" ")[0],
             last_name: form.contact_person.split(" ").slice(1).join(" ") || "",
             role: "logistics",
@@ -109,6 +110,7 @@ export default function LogisticsPortal() {
       } as any);
       if (error) throw error;
 
+      void supabase.functions.invoke('send-onboarding-welcome', { body: {} });
       setSubmitted(true);
       toast({
         title: "Application submitted",

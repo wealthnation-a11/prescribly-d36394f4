@@ -5,6 +5,7 @@ import { z } from 'npm:zod@3.23.8';
 import webpush from 'npm:web-push@3.6.7';
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { sendDueWelcomeEmails } from './welcomeEmailDispatch.ts';
+import { sendOnboardingEmails } from '../_shared/onboardingEmails.ts';
 
 const Body = z.object({}).passthrough();
 const json = (b: unknown, status = 200) =>
@@ -26,6 +27,8 @@ Deno.serve(async (req) => {
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     // Welcome emails share this once-a-minute run; a problem there never holds up phone alerts.
+    const onboarding = await sendOnboardingEmails(admin).catch(() => ({ sent: 0, failed: 1 }));
+    console.log('onboarding email check', JSON.stringify(onboarding));
     const welcome = await sendDueWelcomeEmails(admin).catch((e) => {
       console.error('welcome email run failed', (e as { code?: string })?.code ?? 'unknown');
       return { sent: 0, failed: 0 };
@@ -38,7 +41,7 @@ Deno.serve(async (req) => {
 
     // Alerts more than 90 minutes late are dropped rather than sent out of context.
     const due = ((data ?? []) as Due[]).filter((d) => !d.stale);
-    if (!due.length) return json({ due: 0, sent: 0, welcome });
+    if (!due.length) return json({ due: 0, sent: 0, welcome, onboarding });
 
     webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT')!, Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
@@ -89,7 +92,7 @@ Deno.serve(async (req) => {
     if (dead.size) await admin.from('push_subscriptions').delete().in('id', [...dead]);
 
     // Counts only: alert text can hold health details and is never logged.
-    return json({ due: due.length, sent, failed, removed: dead.size, welcome });
+    return json({ due: due.length, sent, failed, removed: dead.size, welcome, onboarding });
   } catch (e) {
     console.error('push-dispatch error', (e as { code?: string })?.code ?? 'unknown');
     return json({ error: 'Internal error' }, 500);

@@ -99,6 +99,7 @@ const HospitalPortal = () => {
         password: formData.password,
         options: {
           data: {
+            account_type: "hospital",
             first_name: formData.contact_person.split(" ")[0],
             last_name: formData.contact_person.split(" ").slice(1).join(" ") || "",
             role: "patient",
@@ -126,6 +127,7 @@ const HospitalPortal = () => {
       // Sign out after registration since they need admin approval
       await supabase.auth.signOut();
 
+      void supabase.functions.invoke('send-onboarding-welcome', { body: {} });
       setSubmitted(true);
       toast({ title: "Application Submitted!", description: "Your hospital registration is under review. Use your email and password to log in once approved." });
       setTimeout(() => navigate("/hospital"), 2000);

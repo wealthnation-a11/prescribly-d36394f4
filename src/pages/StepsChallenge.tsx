@@ -1,4 +1,7 @@
-import { useState, useEffect } from "react";
+import { localDate } from "@/lib/sleep";
+import { requestMotionAccess } from "@/lib/motionAccess";
+import { createStepSaveQueue } from "@/lib/stepSaveQueue";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,7 +47,7 @@ export default function StepsChallenge() {
     if (!user) return;
 
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDate();
 
       // Get or create today's step data
       const { data: todayLog, error: todayError } = await supabase
@@ -69,8 +72,7 @@ export default function StepsChallenge() {
             user_id: user.id,
             date: today,
             step_count: 0,
-            calories_burned: 0,
-            distance_km: 0,
+            goal: DAILY_GOAL,
             goal_reached: false
           })
           .select()
@@ -121,61 +123,31 @@ export default function StepsChallenge() {
     }
   };
 
-  const handleStepDetected = async () => {
-    const newStepCount = todaySteps + 1;
-    await updateStepCount(newStepCount);
+  const countRef = useRef(todaySteps);
+  countRef.current = todaySteps;
+  const addRef = useRef<(delta:number)=>Promise<void>>();
+  const saver = useRef(createStepSaveQueue(delta => addRef.current!(delta)));
+  const handleStepDetected = () => { saver.current.add(1); };
+  useEffect(() => {
+    if (!motionActive) return;
+    const id = window.setInterval(() => {void saver.current.flush().catch(() => {});}, 5000);
+    return () => { window.clearInterval(id); void saver.current.flush().catch(() => {}); };
+  }, [motionActive]);
+  addRef.current = async (delta: number) => {
+    const {data,error} = await supabase.rpc('record_steps', {p_delta:delta,p_goal:DAILY_GOAL,p_date:localDate()});
+    if (error) {toast({title:"Could not save steps",description:"Your steps will be retried.",variant:"destructive"}); throw error;}
+    const total=Number(data); countRef.current=total; setTodaySteps(total);
+    setTodayData(prev=>prev?{...prev,step_count:total,goal_reached:total>=DAILY_GOAL}:null);
+    await supabase.rpc('award_wellness_points', {_activity:'steps_1000',_qty:1});
+  };
+  const toggleMotion = async () => {
+    if (!motionActive && !(await requestMotionAccess())) {toast({title:"Allow motion sensors to count steps",variant:"destructive"});return;}
+    setMotionActive(v=>!v);
   };
 
   const updateStepCount = async (stepCount: number) => {
-    if (!user || !todayData) return;
-
-    try {
-      const goalReached = stepCount >= DAILY_GOAL;
-      const distance = stepCount * 0.0008; // Rough conversion: 1 step ≈ 0.8m
-      const calories = stepCount * 0.04; // Rough conversion: 1 step ≈ 0.04 calories
-
-      const { error } = await supabase
-        .from('user_steps')
-        .update({
-          step_count: stepCount,
-          goal_reached: goalReached
-        } as any)
-        .eq('id', todayData.id);
-
-      if (error) throw error;
-
-      setTodaySteps(stepCount);
-      setTodayData(prev => prev ? {
-        ...prev,
-        step_count: stepCount,
-        calories_burned: calories,
-        distance_km: distance,
-        goal_reached: goalReached
-      } : null);
-
-      // Award points every 1,000 steps
-      if (Math.floor(stepCount / 1000) > Math.floor(todaySteps / 1000)) {
-        try { await supabase.rpc('award_wellness_points' as any, { _activity: 'steps_1000', _qty: 1 }); } catch { /* optional */ }
-      }
-
-      // Check for goal achievement
-      if (goalReached && todaySteps < DAILY_GOAL) {
-        toast({
-          title: "Goal Achieved! 🎉",
-          description: "You've reached your daily step goal!",
-        });
-      }
-
-      // Recalculate streak
-      await calculateStreak();
-    } catch (error) {
-      console.error('Error updating steps:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update steps",
-        variant: "destructive",
-      });
-    }
+    saver.current.add(Math.max(0,stepCount-countRef.current));
+    await saver.current.flush().catch(() => {});
   };
 
   const handleActivityComplete = () => {
@@ -277,7 +249,7 @@ export default function StepsChallenge() {
                     <p className="text-sm text-muted-foreground">Use motion sensors to track steps automatically</p>
                   </div>
                   <Button
-                    onClick={() => setMotionActive(!motionActive)}
+                    onClick={toggleMotion}
                     variant={motionActive ? "default" : "outline"}
                     size="sm"
                   >

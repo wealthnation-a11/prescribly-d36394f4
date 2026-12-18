@@ -85,6 +85,7 @@ export default function LaboratoryPortal() {
         password: form.password,
         options: {
           data: {
+            account_type: "laboratory",
             first_name: form.contact_person.split(" ")[0],
             last_name: form.contact_person.split(" ").slice(1).join(" ") || "",
             role: "user",
@@ -113,6 +114,7 @@ export default function LaboratoryPortal() {
       });
       if (error) throw error;
 
+      void supabase.functions.invoke('send-onboarding-welcome', { body: {} });
       setSubmitted(true);
       toast({
         title: "Application submitted",

@@ -79,6 +79,7 @@ export default function PharmacyPortal() {
         password: form.password,
         options: {
           data: {
+            account_type: "pharmacy",
             first_name: form.contact_person.split(" ")[0],
             last_name: form.contact_person.split(" ").slice(1).join(" ") || "",
             role: "pharmacy",
@@ -105,6 +106,7 @@ export default function PharmacyPortal() {
       } as any);
       if (error) throw error;
 
+      void supabase.functions.invoke('send-onboarding-welcome', { body: {} });
       setSubmitted(true);
       toast({
         title: "Application submitted",

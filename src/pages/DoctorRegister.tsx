@@ -88,7 +88,7 @@ export const DoctorRegister = () => {
       const { error: authError } = await signUp(formData.email, formData.password, {
         first_name: formData.fullName.split(' ')[0] || formData.fullName,
         last_name: formData.fullName.split(' ').slice(1).join(' ') || '',
-        phone: formData.phone, role: "doctor",
+        phone: formData.phone, role: "doctor", account_type: "doctor",
       });
       if (authError) {
         let errorMessage = authError.message;

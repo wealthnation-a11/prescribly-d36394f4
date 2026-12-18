@@ -25,3 +25,5 @@ export const NIGERIAN_BANKS = [
   "Sterling Bank", "SunTrust Bank", "Titan Trust Bank", "Union Bank of Nigeria", "United Bank for Africa (UBA)", "Unity Bank",
   "VFD Microfinance Bank", "Wema Bank", "Zenith Bank",
 ];
+
+export const AMBASSADOR_COMMUNITY_URL = 'https://chat.whatsapp.com/DdQTHozCMXyI9soSippOx2';

@@ -67,13 +67,6 @@ export default function MotionSensor({ onStepDetected, isActive }: MotionSensorP
         toast({ title: "No motion sensor", description: "This device cannot count steps. Use the quick add buttons instead.", variant: "destructive" });
         return;
       }
-      try {
-        const request = (DeviceMotionEvent as any).requestPermission;
-        if (typeof request === "function" && (await request()) !== "granted") {
-          toast({ title: "Motion access denied", description: "Allow motion sensors for this site to count steps.", variant: "destructive" });
-          return;
-        }
-      } catch { /* some browsers throw outside a tap; the listener may still work */ }
       if (cancelled) return;
       window.addEventListener("devicemotion", onMotion);
     };

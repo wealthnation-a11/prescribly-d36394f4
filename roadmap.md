@@ -91,3 +91,15 @@
 - [x] Send through Resend from Bonaventure Joshua Augustine at no-reply@prescriblycare.com, without a Dr. title. Reuse the existing every-minute sender.
 - [x] Checked the five-minute delay and duplicate claims in the database (temporary changes undone), seven welcome-email tests and all 56 regression tests. The live scheduled sender logged a successful welcome check; compilation passed. No real email has been sent yet.
 - [ ] Send a real test copy. Waiting for the owner's chosen recipient address.
+
+## Phase 1 (17 Dec)
+- [ ] Remove the three Bonaventure doctor directory records, preserving accounts and consultation history.
+- [ ] Repair sleep setup, time calculation, quality and saving across both sleep screens.
+- [ ] Repair steps saving and permissions across both step screens; test simulated walking.
+- [ ] Separate patient CEO welcome from doctor/partner application welcomes and ambassador congratulations through Resend.
+- [ ] Add ambassador WhatsApp community button and verify emails, database safeguards and running screens.
+
+## Later phases (not part of Phase 1)
+- [ ] Wallet for consultations and lab scans, ₦500 minimum funding, sidebar/dashboard design and funding/debit email and push receipts.
+- [ ] Ambassador reward/milestone email and push; unfinished consultation and laboratory result emails.
+- [ ] Local-time morning challenges, hydration, bedtime and women's-health phone alerts.
