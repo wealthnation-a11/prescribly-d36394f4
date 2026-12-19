@@ -124,10 +124,9 @@ const HospitalPortal = () => {
       } as any);
       if (error) throw error;
 
+      await supabase.functions.invoke('send-onboarding-welcome', { body: {} });
       // Sign out after registration since they need admin approval
       await supabase.auth.signOut();
-
-      void supabase.functions.invoke('send-onboarding-welcome', { body: {} });
       setSubmitted(true);
       toast({ title: "Application Submitted!", description: "Your hospital registration is under review. Use your email and password to log in once approved." });
       setTimeout(() => navigate("/hospital"), 2000);

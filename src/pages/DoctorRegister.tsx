@@ -125,6 +125,7 @@ export const DoctorRegister = () => {
         if (doctorError) {
           toast({ title: "Profile Error", description: "Account created but doctor profile setup failed.", variant: "destructive" });
         } else {
+          void supabase.functions.invoke('send-onboarding-welcome', { body: {} });
           setShowSuccess(true);
         }
       }
