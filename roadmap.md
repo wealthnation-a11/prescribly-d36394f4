@@ -101,6 +101,13 @@
 - [x] Browser checked both sleep/steps screens and ambassador community link using simulated account data. Live sign-in test was declined; actual inbox delivery and real-phone motion remain unverified. Existing offline-support preview errors remain outside Phase 1.
 
 ## Later phases (not part of Phase 1)
-- [ ] Wallet for consultations and lab scans, ₦500 minimum funding, sidebar/dashboard design and funding/debit email and push receipts.
+- Canceled by owner: internal wallet and partner navigation redesign.
 - [ ] Ambassador reward/milestone email and push; unfinished consultation and laboratory result emails.
 - [ ] Local-time morning challenges, hydration, bedtime and women's-health phone alerts.
+
+## Part 1: Installed patient app
+- [ ] Shared installed-only patient shell, four tabs and complete categorized services.
+- [ ] Patient dashboard and graphic clickable carousel after quick services.
+- [ ] Admin banner upload, edit, visibility and order with private storage and admin-only writes.
+- [ ] Four animated 3D introductory screens and branded installation support.
+- [ ] Verify screens, navigation, rules, compilation and existing web/partner separation.
