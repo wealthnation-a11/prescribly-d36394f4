@@ -93,11 +93,12 @@
 - [ ] Send a real test copy. Waiting for the owner's chosen recipient address.
 
 ## Phase 1 (17 Dec)
-- [ ] Remove the three Bonaventure doctor directory records, preserving accounts and consultation history.
-- [ ] Repair sleep setup, time calculation, quality and saving across both sleep screens.
-- [ ] Repair steps saving and permissions across both step screens; test simulated walking.
-- [ ] Separate patient CEO welcome from doctor/partner application welcomes and ambassador congratulations through Resend.
-- [ ] Add ambassador WhatsApp community button and verify emails, database safeguards and running screens.
+- [x] Removed three Bonaventure doctor directory rows; preserved accounts and consultation history. Confirmed zero matching doctors remain.
+- [x] Sleep: first setup form opens, midnight calculation and five quality positions work, saved nights can be updated; schedules persist privately. Daily sleep challenge now reflects saved nights.
+- [x] Steps: removed nonexistent insert fields, requested motion permission from start taps, added atomic additions and buffered saves with retries/final flush across both screens.
+- [x] Separate patient CEO welcome from six role-specific welcomes; Resend templates include partner support contact and ambassador referral/community links. New registrations trigger sends, with the existing scheduled sender as fallback.
+- [x] Checked all six database welcome triggers, patient/partner separation, duplicate claims, privacy and step/sleep progress using rolled-back tests. Deployed sender rejects signed-out calls; scheduled logs show successful checks.
+- [x] Browser checked both sleep/steps screens and ambassador community link using simulated account data. Live sign-in test was declined; actual inbox delivery and real-phone motion remain unverified. Existing offline-support preview errors remain outside Phase 1.
 
 ## Later phases (not part of Phase 1)
 - [ ] Wallet for consultations and lab scans, ₦500 minimum funding, sidebar/dashboard design and funding/debit email and push receipts.

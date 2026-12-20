@@ -327,7 +327,8 @@ const SleepSection: React.FC<{ userId: string; onChange: () => void }> = ({ user
   const hrs = Number(todayRow?.hours_slept ?? 0);
   const score = sleepScoreOf(todayRow ?? {});
   const verdict = sleepVerdict(score, todayRow ?? {});
-  const avg = trend.length ? Math.round((trend.reduce((a, b) => a + Number(b.hours_slept ?? 0), 0) / trend.length) * 10) / 10 : 0;
+  const recordedNights = trend.filter(n => Number(n.hours_slept ?? 0) > 0);
+  const avg = recordedNights.length ? Math.round((recordedNights.reduce((a, b) => a + Number(b.hours_slept ?? 0), 0) / recordedNights.length) * 10) / 10 : 0;
   const badNights = trend.filter(t => Number(t.hours_slept ?? 0) > 0 && sleepScoreOf(t) < 60).length;
   const badDreams = trend.filter(t => t.dream_type === "bad").length;
 
