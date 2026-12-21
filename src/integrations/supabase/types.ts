@@ -3258,6 +3258,49 @@ export type Database = {
         }
         Relationships: []
       }
+      promo_banners: {
+        Row: {
+          badge_text: string
+          created_at: string
+          cta_label: string
+          cta_link: string
+          id: string
+          image_path: string | null
+          is_active: boolean
+          sort_order: number
+          subtitle: string
+          theme: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_text?: string
+          created_at?: string
+          cta_label?: string
+          cta_link: string
+          id?: string
+          image_path?: string | null
+          is_active?: boolean
+          sort_order?: number
+          subtitle?: string
+          theme?: string
+          title: string
+        }
+        Update: {
+          badge_text?: string
+          created_at?: string
+          cta_label?: string
+          cta_link?: string
+          id?: string
+          image_path?: string | null
+          is_active?: boolean
+          sort_order?: number
+          subtitle?: string
+          theme?: string
+          title?: string
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string | null
