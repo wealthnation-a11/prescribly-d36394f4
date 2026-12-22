@@ -27,6 +27,7 @@ import ConsultationManagement from "@/components/admin/ConsultationManagement";
 import LogisticsManagement from "@/components/admin/LogisticsManagement";
 import LaboratoryManagement from "@/components/admin/LaboratoryManagement";
 import LabScanOversight from "@/components/admin/LabScanOversight";
+import BannerManagement from "@/components/admin/BannerManagement";
 import AmbassadorPayouts from "@/components/admin/AmbassadorPayouts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -105,6 +106,8 @@ const AdminDashboard = () => {
 
   const renderContent = () => {
     switch (activeSection) {
+      case "banners":
+        return <BannerManagement />;
       case "analytics":
         return (
           <Card className="border-border/50 shadow-sm">

@@ -5,12 +5,16 @@ import { Logo } from "./Logo";
 import { HelpCircle, Menu } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import { usePatientApp } from './patient/PatientAppLayout';
+
 interface MobileHeaderProps {
   title: string;
   showSupportButton?: boolean;
 }
 
 export const MobileHeader = ({ title, showSupportButton = true }: MobileHeaderProps) => {
+  const patientApp = usePatientApp();
+  if (patientApp) return null;
   return (
     <header className="flex h-14 sm:h-16 items-center gap-2 sm:gap-4 border-b border-border bg-background/95 backdrop-blur px-3 sm:px-6 sticky top-0 z-40">
       {/* Mobile Menu Trigger */}

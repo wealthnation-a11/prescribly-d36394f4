@@ -7,6 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/Logo";
 import {
+  PanelsTopLeft,
   FlaskConical,
   BarChart3,
   Users,
@@ -87,6 +88,7 @@ const navGroups: NavGroup[] = [
   {
     title: "Content Moderation",
     items: [
+      { id: "banners", label: "App Banners", icon: PanelsTopLeft, color: "text-primary" },
       { id: "blog", label: "Blog", icon: BookOpen, color: "text-pink-500" },
     ],
   },

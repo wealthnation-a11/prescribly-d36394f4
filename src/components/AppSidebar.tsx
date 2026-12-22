@@ -18,7 +18,10 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
+import { usePatientApp } from './patient/PatientAppLayout';
+
 export function AppSidebar() {
+  const patientApp = usePatientApp();
   const { t } = useTranslation();
   const { state, setOpenMobile } = useSidebar();
   const location = useLocation();
@@ -57,6 +60,8 @@ export function AppSidebar() {
       setOpenMobile(false);
     }
   };
+
+  if (patientApp) return null;
 
   return (
     <Sidebar

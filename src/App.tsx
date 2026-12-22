@@ -20,6 +20,8 @@ import { LaboratoryRoute } from "./components/LaboratoryRoute";
 import { RealtimeNotifications } from "./components/RealtimeNotifications";
 import AIChatBubble from "./components/AIChatBubble";
 import BroadcastPopup from "./components/BroadcastPopup";
+import PatientAppLayout from "./components/patient/PatientAppLayout";
+import PatientIntro from "./components/patient/PatientIntro";
 
 // Eagerly load the landing page for fast first paint
 import Index from "./pages/Index";
@@ -49,6 +51,8 @@ const DoctorConsultations = lazy(() => import("./pages/doctor/DoctorConsultation
 const DoctorHomeVisits = lazy(() => import("./pages/doctor/DoctorHomeVisits"));
 const PatientDetails = lazy(() => import("./pages/doctor/PatientDetails"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const PatientMe = lazy(() => import("./pages/PatientMe"));
+const PatientServices = lazy(() => import("./pages/PatientServices"));
 const UserDashboard = lazy(() => import("./pages/UserDashboard"));
 const DoctorDashboard = lazy(() => import("./pages/DoctorDashboard"));
 const Prescription = lazy(() => import("./pages/Prescription"));
@@ -191,6 +195,7 @@ const App = () => (
                 <AIChatBubble />
                 <BroadcastPopup />
                 <ReferralCapture />
+                <PatientIntro />
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
                     {/* Public Routes */}
@@ -238,6 +243,11 @@ const App = () => (
                     <Route path="/facility-dashboard/visits" element={<FacilityRoute><FacilityVisitHistory /></FacilityRoute>} />
                     <Route path="/facility-dashboard/records" element={<FacilityRoute><FacilityPatientRecords /></FacilityRoute>} />
 
+                    <Route element={<PatientAppLayout />}>
+                    <Route path="/me" element={<ProtectedRoute requirePatient><PatientMe /></ProtectedRoute>} />
+                    <Route path="/services" element={<ProtectedRoute requirePatient><PatientServices /></ProtectedRoute>} />
+                    <Route path="/ambassador" element={<ProtectedRoute><AmbassadorDashboard /></ProtectedRoute>} />
+                    <Route path="/lab" element={<PatientRoute><LabHub /></PatientRoute>} />
                     {/* Auth-only Routes */}
                     <Route path="/subscription" element={<ProtectedRoute><Subscription /></ProtectedRoute>} />
                     <Route path="/profile" element={<ProtectedRoute><UserProfile /></ProtectedRoute>} />
@@ -283,6 +293,7 @@ const App = () => (
                     <Route path="/appointments" element={<Navigate to="/book-appointment" replace />} />
                     <Route path="/support" element={<ProtectedRoute requirePatient><Support /></ProtectedRoute>} />
 
+                    </Route>
                     {/* Doctor Routes */}
                     <Route path="/doctor-dashboard" element={<ProtectedRoute requireDoctor requireApprovedDoctor><DoctorDashboard /></ProtectedRoute>} />
                     <Route path="/doctor/appointments" element={<DoctorRoute><DoctorAppointments /></DoctorRoute>} />
@@ -300,8 +311,6 @@ const App = () => (
                     {/* Admin Routes */}
                     <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
                     <Route path="/admin-dashboard" element={<Navigate to="/admin" replace />} />
-                    <Route path="/ambassador" element={<ProtectedRoute><AmbassadorDashboard /></ProtectedRoute>} />
-                    <Route path="/lab" element={<PatientRoute><LabHub /></PatientRoute>} />
                     <Route path="/laboratory" element={<Navigate to="/lab" replace />} />
 
                     {/* Herbal Practitioner Routes */}

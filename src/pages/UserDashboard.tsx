@@ -51,7 +51,10 @@ import { useRealtimeAppointments } from "@/hooks/useRealtimeAppointments";
 
 import { useEndOfDaySummary } from "@/hooks/useEndOfDaySummary";
 
-export const UserDashboard = () => {
+import { usePatientApp } from '@/components/patient/PatientAppLayout';
+import PatientHome from '@/components/patient/PatientHome';
+
+const WebUserDashboard = () => {
   const { user, userProfile } = useAuth();
   const { stats, loading: statsLoading, error } = useUserDashboardStats();
   const { subscription, hasActiveSubscription, getDaysUntilExpiry, loading: subscriptionLoading, isLegacyUser } = useSubscription();
@@ -545,4 +548,5 @@ export const UserDashboard = () => {
   );
 };
 
+export const UserDashboard = () => usePatientApp() ? <PatientHome/> : <WebUserDashboard/>;
 export default UserDashboard;

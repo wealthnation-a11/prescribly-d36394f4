@@ -121,7 +121,7 @@ export const AIChatBubble = () => {
   return (
     <>
       {!open && (
-        <div className="fixed bottom-6 right-6 z-50 group">
+        <div className="assistant-launcher fixed bottom-6 right-6 z-50 group">
           <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-card/95 backdrop-blur px-3 py-1.5 text-xs font-medium text-foreground shadow-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
             Ask PrescriblyCare AI
           </div>
@@ -149,7 +149,7 @@ export const AIChatBubble = () => {
 
       {open && (
         <div
-          className="fixed z-50 inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[380px] h-[600px] max-h-[85vh] flex flex-col overflow-hidden rounded-3xl border bg-card/95 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 zoom-in-95 duration-300"
+          className="assistant-panel fixed z-50 inset-x-3 bottom-3 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[380px] h-[600px] max-h-[85vh] flex flex-col overflow-hidden rounded-3xl border bg-card/95 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 zoom-in-95 duration-300"
           style={{ boxShadow: "0 24px 60px -12px hsl(var(--primary) / 0.35)" }}
         >
           {/* Header */}
