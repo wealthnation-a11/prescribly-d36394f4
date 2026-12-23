@@ -4,9 +4,6 @@ import App from './App.tsx'
 import './index.css'
 import './i18n';
 
-// Register service worker for PWA
-import './registerSW';
-
 // Initialize native plugins for Capacitor
 import { initializeNativePlugins } from './lib/nativePlugins';
 

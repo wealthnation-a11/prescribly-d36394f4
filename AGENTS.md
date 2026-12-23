@@ -40,5 +40,3 @@
 - Symptom and diagnosis edge functions verify a signed-in caller before any privileged read; internal calls pass the service credential. Why: the medical catalogue is not public.
 - Phone alerts are `scheduled_push` rows sent only by the scheduler-called `push-dispatch`; queue them via `src/lib/pushAlerts.ts`, and notifications, broadcasts and appointments via `queue_push_for_*` triggers. Why: alerts arrive with the app closed, only to their owner.
 - Steps are counted by `src/lib/stepDetector.ts`; `MeditationPlayer` saves real minutes sat. Why: in-hand walking counts, unsat minutes do not.
-- Installed patient navigation lives in `src/components/patient/PatientAppLayout.tsx`, nested around patient routes; regular browsers and provider roles keep their original layouts. Why: one shell covers every patient tool without changing partner navigation.
-- Promotional banners are stored in `promo_banners` with admin-only writes and private `promo-banners` artwork; use short-lived signed image links. Why: banner management must not widen upload or hidden-image access.

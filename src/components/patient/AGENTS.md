@@ -1,0 +1,2 @@
+- `PatientAppLayout` wraps patient routes in installed mode only; providers and web browsers retain their original layouts. Why: one shell covers every patient tool without changing partner navigation.
+- Read `promo_banners` with admin-only writes and private `promo-banners` artwork, using short-lived signed image links. Why: hidden artwork and uploads stay protected.
