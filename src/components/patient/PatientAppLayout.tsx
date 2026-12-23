@@ -4,14 +4,14 @@ import { Home, Stethoscope, Pill, CircleUserRound, ArrowLeft } from 'lucide-reac
 import { useInstalledApp } from '@/hooks/useInstalledApp';
 import { Logo } from '@/components/Logo';
 import { NotificationBell } from '@/components/NotificationBell';
-import { patientTab } from '@/lib/patientApp';
+import { patientTab, patientShellEnabled } from '@/lib/patientApp';
 import { serviceGroups } from './services';
 import { useAuth } from '@/contexts/AuthContext';
 const AppContext=createContext(false);
 export const usePatientApp=()=>useContext(AppContext);
 export default function PatientAppLayout(){
  const installed=useInstalledApp(); const {pathname}=useLocation(); const {userProfile}=useAuth();
- const active=installed && ['patient','user'].includes(userProfile?.role);
+ const active=patientShellEnabled(installed,userProfile?.role);
  useEffect(()=>{if(active) document.body.classList.add('patient-installed');return ()=>document.body.classList.remove('patient-installed');},[active]);
  if(!active) return <Outlet/>;
  const selected=patientTab(pathname);

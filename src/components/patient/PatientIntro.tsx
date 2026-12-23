@@ -22,7 +22,7 @@ export default function PatientIntro(){
  const allowed=['/','/login','/register','/dashboard','/user-dashboard'].includes(pathname);
  if(!allowed || !installed || loading) return null;
  if(user && pathname==='/') return <Navigate to={['patient','user'].includes(userProfile?.role)?'/user-dashboard':'/dashboard'} replace/>;
- if(!shouldShowWalkthrough(installed,Boolean(user),seen)) {return !user && pathname==='/'?<Navigate to="/login" replace/>:null;}
+ if(!shouldShowWalkthrough(installed,Boolean(user),seen,matchMedia('(max-width: 767px)').matches)) {return !user && pathname==='/'?<Navigate to="/login" replace/>:null;}
  const finish=()=>{try{localStorage.setItem(SEEN,'1');}catch{}setSeen(true);};
  const slide=slides[index];
  return <section className="patient-intro fixed inset-0 z-[100] overflow-y-auto" aria-label="Welcome to PrescriblyCare"><div className="mx-auto max-w-lg min-h-svh flex flex-col px-6 py-5">

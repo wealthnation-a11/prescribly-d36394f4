@@ -106,8 +106,8 @@
 - [ ] Local-time morning challenges, hydration, bedtime and women's-health phone alerts.
 
 ## Part 1: Installed patient app
-- [ ] Shared installed-only patient shell, four tabs and complete categorized services.
-- [ ] Patient dashboard and graphic clickable carousel after quick services.
-- [ ] Admin banner upload, edit, visibility and order with private storage and admin-only writes.
-- [ ] Four animated 3D introductory screens and branded installation support.
+- [x] Shared installed-only patient shell, four tabs and complete categorized services.
+- [x] Patient dashboard and graphic clickable carousel after quick services.
+- [x] Admin banner upload, edit, visibility and order with private storage and admin-only writes.
+- [x] Four animated 3D introductory screens and branded installation support.
 - [ ] Verify screens, navigation, rules, compilation and existing web/partner separation.

@@ -1,13 +1,14 @@
-import { Suspense, useRef, Component, type ReactNode } from 'react';
+import { Suspense, useRef, useState, Component, type ReactNode } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 const blue='#0077b6', cyan='#48cae4', pearl='#eefaff', gold='#f2ba54';
-function Block({ position=[0,0,0], size=[1,1,1], color=pearl, rotation=[0,0,0] }: { position?:[number,number,number]; size?:[number,number,number]; color?:string; rotation?:[number,number,number] }) { return <RoundedBox args={size} radius={.1} smoothness={4} position={position} rotation={rotation}><meshStandardMaterial color={color} metalness={.35} roughness={.2}/></RoundedBox>; }
+function Block({ position=[0,0,0], size=[1,1,1], color=pearl, rotation=[0,0,0] }: { position?:[number,number,number]; size?:[number,number,number]; color?:string; rotation?:[number,number,number] }) { return <RoundedBox args={size} radius={Math.min(.1,...size.map(n=>n/2-.001))} smoothness={4} position={position} rotation={rotation}><meshStandardMaterial color={color} metalness={.35} roughness={.2}/></RoundedBox>; }
 function Cross({ color=cyan, scale=1 }: {color?:string;scale?:number}) { return <group scale={scale}><Block size={[.35,1.05,.2]} color={color}/><Block size={[1.05,.35,.2]} color={color}/></group>; }
-function Scene({ index, reduced }: {index:number;reduced:boolean}) {
+function Scene({ index, reduced, onReady }: {index:number;reduced:boolean;onReady:()=>void}) {
   const model=useRef<THREE.Group>(null);
-  useFrame(({clock})=>{if(model.current && !reduced){model.current.rotation.y=Math.sin(clock.elapsedTime*.45)*.22;model.current.position.y=Math.sin(clock.elapsedTime*.8)*.09;}});
+  const ready=useRef(false);
+  useFrame(({clock})=>{if(!ready.current){ready.current=true;onReady();}if(model.current && !reduced){model.current.rotation.y=Math.sin(clock.elapsedTime*.45)*.22;model.current.position.y=Math.sin(clock.elapsedTime*.8)*.09;}});
   return <group ref={model} rotation={[.08,-.25,0]}>
     {index===0 && <group><Block size={[1.4,2.5,.25]} color={blue} rotation={[0,0,-.14]}/><Block size={[1.15,2.18,.1]} position={[0,0,.18]} color={pearl} rotation={[0,0,-.14]}/><group position={[0,.25,.32]}><Cross scale={.85}/></group><Block size={[.7,.09,.08]} position={[.1,-.85,.28]} color={blue}/><group position={[1.05,.65,.5]} rotation={[0,0,.15]}><Cross scale={.55} color={blue}/></group></group>}
     {index===1 && <group><Block size={[1.65,.4,.75]} position={[0,-.5,0]} color={blue}/><Block size={[.8,.85,.85]} position={[-.5,.1,0]} color={pearl}/><group position={[-.5,.1,.5]}><Cross scale={.45} color={blue}/></group><Block size={[.8,.65,.75]} position={[.7,-.1,0]} color={cyan}/>{[-.55,.65].map(x=><mesh key={x} position={[x,-.8,.3]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[.33,.12,16,40]}/><meshStandardMaterial color={blue} roughness={.25} metalness={.5}/></mesh>)}<Block size={[.2,.7,.18]} position={[.9,.4,0]} rotation={[0,0,-.4]} color={blue}/><Block size={[.8,.14,.6]} position={[.95,.65,0]} color={blue}/><group position={[.65,1.2,0]}><Cross scale={.5}/></group></group>}
@@ -17,4 +18,4 @@ function Scene({ index, reduced }: {index:number;reduced:boolean}) {
   </group>;
 }
 class ArtBoundary extends Component<{children:ReactNode},{failed:boolean}> { state={failed:false}; static getDerivedStateFromError(){return {failed:true};} render(){return this.state.failed?<div className="intro-art-fallback" aria-hidden="true">+</div>:this.props.children;} }
-export default function IntroArtwork({index,reduced}:{index:number;reduced:boolean}) {return <ArtBoundary><Canvas camera={{position:[0,0,5.8],fov:38}} dpr={[1,1.5]} gl={{antialias:true,alpha:true}} aria-hidden="true"><ambientLight intensity={1.8}/><directionalLight position={[3,4,5]} intensity={3}/><pointLight position={[-3,1,3]} intensity={15} color={cyan}/><Suspense fallback={null}><Scene index={index} reduced={reduced}/></Suspense></Canvas></ArtBoundary>;}
+export default function IntroArtwork({index,reduced}:{index:number;reduced:boolean}) {const [ready,setReady]=useState(false);return <div className="absolute inset-0" data-testid="intro-artwork" data-ready={ready}><ArtBoundary><Canvas camera={{position:[0,0,5.8],fov:38}} dpr={[1,1.5]} gl={{antialias:true,alpha:true}} aria-hidden="true"><ambientLight intensity={1.8}/><directionalLight position={[3,4,5]} intensity={3}/><pointLight position={[-3,1,3]} intensity={15} color={cyan}/><Suspense fallback={null}><Scene index={index} reduced={reduced} onReady={()=>setReady(true)}/></Suspense></Canvas></ArtBoundary></div>;}
