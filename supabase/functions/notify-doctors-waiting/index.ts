@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3.23.8';
 import webpush from 'npm:web-push@3.6.7';
+import { isAllowedPushEndpoint } from '../_shared/pushEndpoint.ts';
 
 const Body = z.object({ session_id: z.string().uuid() });
 const json = (b: unknown, status = 200) =>
@@ -44,7 +45,7 @@ Deno.serve(async (req) => {
     webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT')!, Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
     const { data: subs } = await admin.from('push_subscriptions').select('id, endpoint, p256dh, auth').in('user_id', targets);
     let sent = 0;
-    await Promise.all((subs ?? []).filter((x: any) => x.p256dh && x.p256dh !== 'native-android').map(async (x: any) => {
+    await Promise.all((subs ?? []).filter((x: any) => x.p256dh && x.p256dh !== 'native-android' && isAllowedPushEndpoint(x.endpoint)).map(async (x: any) => {
       try {
         await webpush.sendNotification(
           { endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } },

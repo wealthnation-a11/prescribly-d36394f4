@@ -97,9 +97,29 @@ serve(async (req) => {
   }
 
   try {
+    // Only signed-in people, or the platform's own services, may look up medicines.
+    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+    const authHeader = req.headers.get('Authorization') ?? '';
+    let allowed = Boolean(serviceKey) && authHeader === `Bearer ${serviceKey}`;
+    if (!allowed && authHeader) {
+      const caller = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data } = await caller.auth.getUser();
+      allowed = Boolean(data?.user);
+    }
+    if (!allowed) {
+      return new Response(JSON.stringify({ success: false, error: 'Unauthorized', recommendations: [] }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+      serviceKey
     );
 
     let symptoms: string[] = [];
@@ -184,7 +204,7 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({ 
         success: false, 
-        error: error.message,
+        error: 'Internal error',
         recommendations: []
       }),
       {

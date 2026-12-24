@@ -4835,6 +4835,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      my_facility_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_logistics_company_id: {
         Args: Record<PropertyKey, never>
         Returns: string

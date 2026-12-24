@@ -255,7 +255,12 @@ export default function LiveConsultation() {
   const extend = async () => {
     if (!sessionId || !session?.ends_at) return;
     const next = new Date(new Date(session.ends_at).getTime() + 10 * 60 * 1000).toISOString();
-    await supabase.from("consultation_sessions").update({ ends_at: next }).eq("id", sessionId);
+    // The backend only lets the doctor add time, up to 30 minutes in total.
+    const { error } = await supabase.from("consultation_sessions").update({ ends_at: next }).eq("id", sessionId);
+    if (error) {
+      toast.error("This consultation cannot be extended any further.");
+      return;
+    }
     setSession({ ...session, ends_at: next });
     setWarned(false);
     toast.success("Consultation extended by 10 minutes");
@@ -439,9 +444,11 @@ export default function LiveConsultation() {
           {secondsLeft <= 300 && secondsLeft > 0 && (
             <div className="mx-5 mb-3 rounded-xl px-4 py-3 bg-white/10 flex items-center justify-between">
               <span className="text-sm text-white">5 minutes left</span>
-              <Button size="sm" variant="secondary" onClick={extend}>
-                Extend +10 min
-              </Button>
+              {isDoctor && (
+                <Button size="sm" variant="secondary" onClick={extend}>
+                  Extend +10 min
+                </Button>
+              )}
             </div>
           )}
 
@@ -567,9 +574,11 @@ export default function LiveConsultation() {
             <span className="text-sm" style={{ color: CT.red }}>
               5 minutes left
             </span>
-            <Button size="sm" variant="outline" onClick={extend}>
-              Extend +10 min
-            </Button>
+            {isDoctor && (
+              <Button size="sm" variant="outline" onClick={extend}>
+                Extend +10 min
+              </Button>
+            )}
           </div>
         )}
 

@@ -9,11 +9,11 @@ import { Button } from '@/components/ui/button';
 import type { Tables } from '@/integrations/supabase/types';
 export type PromoBanner = Tables<'promo_banners'>;
 export type BannerWithImage = PromoBanner & { imageUrl?: string };
-export async function bannerImage(path: string | null) {
-  if (!path) return undefined;
-  const { data, error } = await supabase.storage.from('promo-banners').createSignedUrl(path, 300);
-  if (error) return undefined;
-  return data.signedUrl;
+/** Short-lived links to banner artwork, keyed by stored path. Issued by the backend, which decides what the caller may see. */
+export async function bannerImages(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.functions.invoke('promo-banner-images', { body: {} });
+  if (error) return {};
+  return (data?.links ?? {}) as Record<string, string>;
 }
 const artwork = { care: Stethoscope, pharmacy: Pill, lab: FlaskConical, rewards: Gift };
 export function BannerCard({ banner }: { banner: BannerWithImage }) {
@@ -38,7 +38,9 @@ export default function PromoCarousel() {
         rows.push(...data);
         if (data.length < 100) break;
       }
-      return Promise.all(rows.filter(b => safeBannerDestination(b.cta_link)).map(async b => ({ ...b, imageUrl: await bannerImage(b.image_path) })));
+      const shown = rows.filter(b => safeBannerDestination(b.cta_link));
+      const links = shown.some(b => b.image_path) ? await bannerImages() : {};
+      return shown.map(b => ({ ...b, imageUrl: b.image_path ? links[b.image_path] : undefined }));
     },
   });
   useEffect(() => { const m = matchMedia('(prefers-reduced-motion: reduce)'); setPlaying(!m.matches); const stop = () => setPlaying(!m.matches); m.addEventListener('change', stop); return () => m.removeEventListener('change', stop); }, []);

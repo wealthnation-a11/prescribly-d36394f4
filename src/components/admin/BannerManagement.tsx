@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-import { BannerCard, bannerImage, type BannerWithImage, type PromoBanner } from '@/components/patient/PromoCarousel';
+import { BannerCard, bannerImages, type BannerWithImage, type PromoBanner } from '@/components/patient/PromoCarousel';
 import { serviceGroups } from '@/components/patient/services';
 import { safeBannerDestination } from '@/lib/patientApp';
 import { toast } from 'sonner';
@@ -20,7 +20,7 @@ const blank={title:'',subtitle:'',badge_text:'',cta_label:'Explore',cta_link:'/b
 export default function BannerManagement(){
  const {user}=useAuth();const qc=useQueryClient();const [params,setParams]=useSearchParams();const page=Math.max(0,Number(params.get('bannerPage'))||0);
  const [editing,setEditing]=useState<Partial<PromoBanner>|null>(null);const [file,setFile]=useState<File|null>(null);const [preview,setPreview]=useState<string|undefined>();const [remove,setRemove]=useState<PromoBanner|null>(null);
- const {data,isLoading,isError,refetch}=useQuery({queryKey:['admin-promo-banners',page],queryFn:async()=>{const {data,error,count}=await supabase.from('promo_banners').select('*',{count:'exact'}).order('sort_order').order('id').range(page*20,page*20+19);if(error)throw error;return {rows:await Promise.all(data.map(async b=>({...b,imageUrl:await bannerImage(b.image_path)}))),count:count||0};},staleTime:120000});
+ const {data,isLoading,isError,refetch}=useQuery({queryKey:['admin-promo-banners',page],queryFn:async()=>{const {data,error,count}=await supabase.from('promo_banners').select('*',{count:'exact'}).order('sort_order').order('id').range(page*20,page*20+19);if(error)throw error;const links=data.some(b=>b.image_path)?await bannerImages():{};return {rows:data.map(b=>({...b,imageUrl:b.image_path?links[b.image_path]:undefined})),count:count||0};},staleTime:120000});
  const invalidate=()=>{qc.invalidateQueries({queryKey:['admin-promo-banners']});qc.invalidateQueries({queryKey:['patient-promo-banners']});};
  const save=useMutation({mutationFn:async()=>{
    if(!editing || !user)throw Error('Please sign in again.');

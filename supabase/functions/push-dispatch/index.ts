@@ -6,6 +6,7 @@ import webpush from 'npm:web-push@3.6.7';
 import { authenticateCronRequest } from '../_shared/cron-auth.ts';
 import { sendDueWelcomeEmails } from './welcomeEmailDispatch.ts';
 import { sendOnboardingEmails } from '../_shared/onboardingEmails.ts';
+import { isAllowedPushEndpoint } from '../_shared/pushEndpoint.ts';
 
 const Body = z.object({}).passthrough();
 const json = (b: unknown, status = 200) =>
@@ -55,7 +56,7 @@ Deno.serve(async (req) => {
         all.push(...((rows ?? []) as Sub[]));
         if (!rows || rows.length < PAGE) break;
       }
-      return all.filter((s) => s.p256dh && s.auth && s.p256dh !== 'native-android');
+      return all.filter((s) => s.p256dh && s.auth && s.p256dh !== 'native-android' && isAllowedPushEndpoint(s.endpoint));
     };
 
     const personal = due.filter((d) => d.user_id);
