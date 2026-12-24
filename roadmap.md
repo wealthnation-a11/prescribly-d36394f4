@@ -110,4 +110,5 @@
 - [x] Patient dashboard and graphic clickable carousel after quick services.
 - [x] Admin banner upload, edit, visibility and order with private storage and admin-only writes.
 - [x] Four animated 3D introductory screens and branded installation support.
-- [ ] Verify screens, navigation, rules, compilation and existing web/partner separation.
+- [x] Verified four introductions, all tabs, service search, banner create/upload/edit/order/hide/delete, installation help and web/partner separation with simulated browser accounts. 81 tests passed; compilation passed. Rolled-back database checks confirmed admin writes, patient read-only access, hidden banners and unsafe-link rejection.
+- [ ] Real-account banner upload and installed-phone check. Waiting for an available signed-in session; temporary test-account access was declined.

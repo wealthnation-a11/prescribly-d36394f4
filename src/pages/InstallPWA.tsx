@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Download, Check, Smartphone, Zap, WifiOff, Share2 } from "lucide-react";
+import { Download, Check, Smartphone, Zap, LayoutGrid, Share2 } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 
@@ -44,8 +45,8 @@ const InstallPWA = () => {
   const handleInstall = async () => {
     if (!deferredPrompt && !isIOS) {
       toast({
-        title: "Already Available",
-        description: "The app is already installable from your browser.",
+        title: "Add PrescriblyCare to your phone",
+        description: "Open your browser menu and choose Install app or Add to Home Screen. Availability depends on your browser.",
         variant: "default",
       });
       return;
@@ -75,13 +76,13 @@ const InstallPWA = () => {
   const features = [
     {
       icon: Zap,
-      title: "Lightning Fast",
-      description: "Native app-like performance with instant loading"
+      title: "One-Tap Access",
+      description: "Open your care directly from your home screen"
     },
     {
-      icon: WifiOff,
-      title: "Offline Access",
-      description: "Access key features even without internet connection"
+      icon: LayoutGrid,
+      title: "Modern Patient App",
+      description: "Four simple tabs with all your patient services together"
     },
     {
       icon: Smartphone,
@@ -101,17 +102,13 @@ const InstallPWA = () => {
         {/* Hero Section */}
         <div className="text-center mb-12">
           <div className="inline-flex items-center justify-center mb-6">
-            <img 
-              src="/pwa-icon.png" 
-              alt="PrescriblyCare" 
-              className="w-24 h-24 rounded-2xl shadow-lg"
-            />
+            <Logo compact className="h-24 w-24" priority />
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold text-foreground mb-4">
             Install PrescriblyCare
           </h1>
           <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
-            Get the full app experience with faster loading, offline access, and easy access from your home screen.
+            Get the full patient app experience, with easy access from your home screen. An internet connection is needed for your care.
           </p>
         </div>
 
@@ -175,10 +172,9 @@ const InstallPWA = () => {
                 onClick={handleInstall} 
                 className="w-full" 
                 size="lg"
-                disabled={!deferredPrompt}
               >
                 <Download className="w-5 h-5 mr-2" />
-                {deferredPrompt ? "Install Now" : "Not Available Yet"}
+                {deferredPrompt ? "Install Now" : "Show Installation Steps"}
               </Button>
             )}
           </CardContent>
