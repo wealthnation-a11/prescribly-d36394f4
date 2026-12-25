@@ -88,7 +88,7 @@ export const WHLayout = ({ title = "Women's Health", showBack = true, rightActio
                 <DropdownMenuItem onClick={() => navigate("/womens-health/onboarding")}>
                   <RefreshCw className="h-4 w-4 mr-2" /> Reset cycle dates
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/notification-settings")}>
+                <DropdownMenuItem onClick={() => navigate("/alarm-settings")}>
                   <Bell className="h-4 w-4 mr-2" /> Notification settings
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => navigate("/womens-health/logs")}>

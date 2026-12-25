@@ -751,13 +751,13 @@ html[dir="rtl"] .rtl\:ml-auto {
   .patient-app-content { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
   .patient-app .patient-app-content [data-sidebar="trigger"], .patient-app .patient-app-content header:has([data-sidebar="trigger"]) { display:none; }
   .patient-app .patient-app-content > div > div { min-height: auto; }
-  .service-tile { display:flex; flex-direction:column; align-items:center; gap:.65rem; text-align:center; font-size:.72rem; font-weight:600; line-height:1.4; }
-  .service-icon { display:grid; place-items:center; height:3.6rem; width:3.6rem; border-radius:1.3rem; color:hsl(var(--app-care)); background:linear-gradient(150deg,hsl(var(--app-care)/.045),hsl(var(--app-care)/.12)); border:1px solid hsl(var(--app-care)/.065); box-shadow:0 3px 0 hsl(var(--app-care)/.025); transition:transform .2s; }
+  .service-tile { display:flex; flex-direction:column; align-items:center; gap:.65rem; text-align:center; font-size:.67rem; font-weight:600; line-height:1.4; }
+  .service-icon { display:grid; place-items:center; height:3rem; width:3rem; border-radius:1.3rem; color:hsl(var(--app-care)); background:linear-gradient(150deg,hsl(var(--app-care)/.045),hsl(var(--app-care)/.12)); border:1px solid hsl(var(--app-care)/.065); box-shadow:0 3px 0 hsl(var(--app-care)/.025); transition:transform .2s; }
   .service-tile:active .service-icon { transform:scale(.94); }
   .service-category-1 .service-icon { color:hsl(var(--app-pharmacy)); background:hsl(var(--app-pharmacy)/.08); }
   .service-category-2 .service-icon { color:hsl(var(--app-lab)); background:hsl(var(--app-lab)/.07); }
   .service-category-3 .service-icon { color:hsl(var(--app-rewards)); background:hsl(var(--app-rewards)/.08); }
-  .wellness-tile { border:1px solid hsl(var(--border)/.6); border-radius:1.3rem; padding:1rem .75rem; background:hsl(var(--card)); }
+  .wellness-tile { border:1px solid hsl(var(--border)/.6); border-radius:1rem; padding:.8rem .7rem; background:hsl(var(--card)); }
   .patient-care-card { color:hsl(var(--primary-foreground)); background:linear-gradient(120deg,hsl(var(--app-care-deep)),hsl(var(--app-care))); box-shadow:0 10px 24px -15px hsl(var(--app-care)/.5); }
   .patient-care-art { position:absolute; right:-1rem; top:1.8rem; height:10rem; width:9rem; transform:rotate(-20deg); border-radius:50%; background:hsl(var(--primary-foreground)/.07); display:grid; place-items:center; }
   .patient-care-art svg { height:6rem; width:6rem; color:hsl(var(--primary-foreground)/.85); filter:drop-shadow(6px 8px 0 hsl(var(--app-care-deep)/.2)); }

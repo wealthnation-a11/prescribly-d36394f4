@@ -272,7 +272,7 @@ export default function ScanResultDetail() {
             <Card className="bg-primary/5 border-primary/20">
               <CardContent className="pt-6 space-y-3">
                 <p className="text-sm">This explanation helps you understand your result. It does not replace a doctor's diagnosis.</p>
-                <Button className="w-full" onClick={() => navigate("/consultation/start")}>
+                <Button className="w-full" onClick={() => navigate("/consultation")}>
                   <Stethoscope className="h-4 w-4 mr-2" />Talk to a doctor (₦3,500)
                 </Button>
               </CardContent>

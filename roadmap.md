@@ -112,3 +112,11 @@
 - [x] Four animated 3D introductory screens and branded installation support.
 - [x] Verified four introductions, all tabs, service search, banner create/upload/edit/order/hide/delete, installation help and web/partner separation with simulated browser accounts. 81 tests passed; compilation passed. Rolled-back database checks confirmed admin writes, patient read-only access, hidden banners and unsafe-link rejection.
 - [ ] Real-account banner upload and installed-phone check. Waiting for an available signed-in session; temporary test-account access was declined.
+
+## Approved 24 updates (24 Dec)
+- [ ] Patient home: remove points card and Doorstep shortcut, smaller type/icons, six uploaded promos with autoplay, light/dark switch and five live wellness summaries.
+- [ ] Assistant: repair appointment context and streaming/errors.
+- [ ] Providers: cancelled/delivered controls, logistics layout, linked hospital staff, unique listeners and 20-minute duration.
+- [ ] Four dead links and appointment email/reminder dates.
+- [ ] Phase 3: ambassador earnings/milestone, abandoned booking and lab ready emails; local wellness and women alerts.
+- [ ] Tests, database safeguards, deployment and browser checks.

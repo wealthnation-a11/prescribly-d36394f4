@@ -48,7 +48,7 @@ export const WellnessTrackers = () => {
             <p className="text-2xl font-bold">{streak.current_streak} day{streak.current_streak === 1 ? "" : "s"}</p>
             <p className="text-xs text-muted-foreground">Current streak • Longest {streak.longest_streak} • Total {streak.total_active_days} active days</p>
           </div>
-          <Link to="/gamification" className="text-xs text-primary hover:underline flex items-center gap-1">
+          <Link to="/gamification-profile" className="text-xs text-primary hover:underline flex items-center gap-1">
             <Trophy className="w-4 h-4" /> Rewards
           </Link>
         </CardContent>

@@ -292,7 +292,7 @@ export default function Prescription() {
                 Please complete the wellness check first.
               </p>
               <Button 
-                onClick={() => navigate('/wellness-checker')}
+                onClick={() => navigate('/health-diagnostic')}
                 className="gap-2"
               >
                 <ArrowLeft className="h-4 w-4" />

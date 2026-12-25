@@ -1,3 +1,6 @@
+/* oxlint-disable unicorn/no-abusive-eslint-disable */
+/* oxlint-disable */
+/* eslint-disable */
 export type { GeneratedModelsBySurface } from "npm:@lovable.dev/ai-gateway";
 
 /* The MIT License
@@ -53,16 +56,13 @@ export interface components {
                 param?: unknown;
                 type?: string;
             };
-            
             type: "error";
         };
         ImageEditEvent: components["schemas"]["Output_ImageEditStreamEvent"] | components["schemas"]["GatewayErrorResponse"] | components["schemas"]["GatewayImageError"];
         ImageEditRequest: {
             background?: ("transparent" | "opaque" | "auto") | null;
             image: Blob | Blob[];
-            
             mask?: Blob;
-            
             model: "openai/gpt-image-2.5-sunburst";
             n?: number | null;
             output_compression?: number | null;
@@ -78,7 +78,6 @@ export interface components {
         ImageGenerationEvent: components["schemas"]["Output_ImageGenStreamEvent"] | components["schemas"]["GatewayErrorResponse"] | components["schemas"]["GatewayImageError"];
         ImageGenerationRequest: {
             background?: ("transparent" | "opaque" | "auto") | null;
-            
             model: "openai/gpt-image-2.5-sunburst";
             moderation?: ("low" | "auto") | null;
             n?: number | null;
@@ -95,52 +94,36 @@ export interface components {
         Output_Image: {
             b64_json?: string;
             revised_prompt?: string;
-            
             url?: string;
         };
         Output_ImageEditCompletedEvent: {
             b64_json: string;
-            
             background: "transparent" | "opaque" | "auto";
-            
             created_at: number;
-            
             output_format: "png" | "webp" | "jpeg";
-            
             quality: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
             size: string | ("1024x1024" | "1024x1536" | "1536x1024" | "auto");
-            
             type: "image_edit.completed";
             usage: components["schemas"]["Output_ImagesUsage"];
         };
         Output_ImageEditPartialImageEvent: {
             b64_json: string;
-            
             background: "transparent" | "opaque" | "auto";
-            
             created_at: number;
-            
             output_format: "png" | "webp" | "jpeg";
             partial_image_index: number;
-            
             quality: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
             size: string | ("1024x1024" | "1024x1536" | "1536x1024" | "auto");
-            
             type: "image_edit.partial_image";
         };
         Output_ImageEditStreamEvent: components["schemas"]["Output_ImageEditPartialImageEvent"] | components["schemas"]["Output_ImageEditCompletedEvent"];
         Output_ImageGenCompletedEvent: {
             b64_json: string;
-            
             background: "transparent" | "opaque" | "auto";
-            
             created_at: number;
-            
             output_format: "png" | "webp" | "jpeg";
-            
             quality: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
             size: string | ("1024x1024" | "1024x1536" | "1536x1024" | "auto");
-            
             type: "image_generation.completed";
             usage: components["schemas"]["Output_ImagesUsage"];
         };
@@ -154,17 +137,12 @@ export interface components {
         };
         Output_ImageGenPartialImageEvent: {
             b64_json: string;
-            
             background: "transparent" | "opaque" | "auto";
-            
             created_at: number;
-            
             output_format: "png" | "webp" | "jpeg";
             partial_image_index: number;
-            
             quality: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
             size: string | ("1024x1024" | "1024x1536" | "1536x1024" | "auto");
-            
             type: "image_generation.partial_image";
         };
         Output_ImageGenStreamEvent: components["schemas"]["Output_ImageGenPartialImageEvent"] | components["schemas"]["Output_ImageGenCompletedEvent"];
@@ -176,14 +154,10 @@ export interface components {
             total_tokens: number;
         };
         Output_ImagesResponse: {
-            
             background?: "transparent" | "opaque";
-            
             created: number;
             data?: components["schemas"]["Output_Image"][];
-            
             output_format?: "png" | "webp" | "jpeg";
-            
             quality?: "low" | "medium" | "high" | "xhigh" | "max";
             size?: string | ("1024x1024" | "1024x1536" | "1536x1024");
             usage?: components["schemas"]["Output_ImageGenUsage"];
