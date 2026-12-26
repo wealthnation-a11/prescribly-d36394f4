@@ -1,3 +1,4 @@
+import { localDateKey } from '@/lib/appointments';
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +12,7 @@ export default function HydrationTimeline() {
   const { user } = useAuth();
   const [slots, setSlots] = useState<Slot[]>([]);
   const [now, setNow] = useState(Date.now());
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
 
   useEffect(() => {
     if (!user) return;
@@ -22,8 +23,9 @@ export default function HydrationTimeline() {
       setSlots((data ?? []) as Slot[]);
     };
     load();
+    window.addEventListener("wellness-updated", load);
     const t = setInterval(() => setNow(Date.now()), 60_000);
-    return () => clearInterval(t);
+    return () => { clearInterval(t); window.removeEventListener("wellness-updated", load); };
   }, [user, today]);
 
   const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);

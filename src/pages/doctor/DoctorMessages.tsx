@@ -86,7 +86,7 @@ export const DoctorMessages = () => {
     
     // Subscribe to appointment changes for real-time updates
     const appointmentsChannel = supabase
-      .channel('appointment-changes')
+      .channel(`appointment-changes-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {
@@ -202,7 +202,7 @@ export const DoctorMessages = () => {
     if (!user) return;
 
     const channel = supabase
-      .channel("doctor-chat-changes")
+      .channel(`doctor-chat-changes-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

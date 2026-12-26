@@ -68,7 +68,7 @@ export const RealtimeNotifications = () => {
     if (!user?.id) return;
 
     const messagesChannel = supabase
-      .channel(`user-message-notifications-${user.id}`)
+      .channel(`user-message-notifications-${user.id}-${crypto.randomUUID()}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
@@ -84,7 +84,7 @@ export const RealtimeNotifications = () => {
       .subscribe();
 
     const notificationsChannel = supabase
-      .channel(`user-notifications-${user.id}`)
+      .channel(`user-notifications-${user.id}-${crypto.randomUUID()}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
@@ -115,7 +115,7 @@ export const RealtimeNotifications = () => {
       .subscribe();
 
     const doctorAppointmentsChannel = supabase
-      .channel(`doctor-appointment-changes-${user.id}`)
+      .channel(`doctor-appointment-changes-${user.id}-${crypto.randomUUID()}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
@@ -129,7 +129,7 @@ export const RealtimeNotifications = () => {
       .subscribe();
 
     const patientAppointmentsChannel = supabase
-      .channel(`patient-appointment-alerts-${user.id}`)
+      .channel(`patient-appointment-alerts-${user.id}-${crypto.randomUUID()}`)
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
@@ -151,7 +151,7 @@ export const RealtimeNotifications = () => {
       .subscribe();
 
     const patientConsultationsChannel = supabase
-      .channel(`patient-consultation-alerts-${user.id}`)
+      .channel(`patient-consultation-alerts-${user.id}-${crypto.randomUUID()}`)
       .on('postgres_changes', {
         event: 'UPDATE',
         schema: 'public',
@@ -181,7 +181,7 @@ export const RealtimeNotifications = () => {
       .subscribe();
 
     const pendingPrescriptionsChannel = supabase
-      .channel(`pending-prescription-notifications-${user.id}`)
+      .channel(`pending-prescription-notifications-${user.id}-${crypto.randomUUID()}`)
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',

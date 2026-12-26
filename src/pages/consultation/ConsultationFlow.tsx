@@ -279,7 +279,7 @@ export default function ConsultationFlow() {
   useEffect(() => {
     if (step !== "waiting" || !sessionId) return;
     const channel = supabase
-      .channel(`consult-session-${sessionId}`)
+      .channel(`consult-session-${sessionId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

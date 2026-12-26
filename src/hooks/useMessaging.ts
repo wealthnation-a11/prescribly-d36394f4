@@ -182,7 +182,7 @@ export const useMessaging = () => {
     if (!user?.id || !selectedParticipant) return;
 
     const channel = supabase
-      .channel('messages-realtime')
+      .channel(`messages-realtime-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

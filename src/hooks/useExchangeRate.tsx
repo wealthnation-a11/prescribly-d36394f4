@@ -44,7 +44,7 @@ export const useExchangeRate = () => {
 
     // Set up real-time subscription for exchange rate updates
     const channel = supabase
-      .channel('exchange-rate-changes')
+      .channel(`exchange-rate-changes-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

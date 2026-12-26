@@ -82,7 +82,7 @@ const AdminAnalytics = () => {
   // Real-time subscriptions for live updates
   useEffect(() => {
     const channel = supabase
-      .channel('analytics-changes')
+      .channel(`analytics-changes-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

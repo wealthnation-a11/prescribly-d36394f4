@@ -1,3 +1,4 @@
+import { pharmacyNextStage, pharmacyOrderPending } from '@/lib/pharmacyProgress';
 import { Logo } from "@/components/Logo";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -127,7 +128,7 @@ export default function PharmacyDashboard() {
     loadOrders(pharmacyId);
 
     const channel = supabase
-      .channel(`pharmacy-orders-${pharmacyId}`)
+      .channel(`pharmacy-orders-${pharmacyId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "pharmacy_orders", filter: `pharmacy_id=eq.${pharmacyId}` },
@@ -172,10 +173,11 @@ export default function PharmacyDashboard() {
   };
 
   const advanceOrder = async (order: any) => {
-    const i = ORDER_STAGES.indexOf(order.status);
-    const next = ORDER_STAGES[Math.min(ORDER_STAGES.length - 1, i + 1)];
-    const { error } = await supabase.from("pharmacy_orders").update({ status: next }).eq("id", order.id);
+    const next = pharmacyNextStage(order.status);
+    if (!next) return;
+    const { data, error } = await supabase.from("pharmacy_orders").update({ status: next }).eq("id", order.id).eq("status", order.status).select("id");
     if (error) return toast.error(error.message);
+    if (!data?.length) return toast.error("Order changed. Refresh and try again.");
     toast.success(`Order marked as ${next}`);
   };
 
@@ -198,7 +200,7 @@ export default function PharmacyDashboard() {
     refetch();
   };
 
-  const pendingOrders = useMemo(() => orders.filter((o) => o.status !== "delivered"), [orders]);
+  const pendingOrders = useMemo(() => orders.filter((o) => pharmacyOrderPending(o.status)), [orders]);
   const deliveries = useMemo(
     () => orders.filter((o) => ["confirmed", "dispatched", "delivered"].includes(o.status)),
     [orders],
@@ -438,7 +440,7 @@ export default function PharmacyDashboard() {
                   {pharmacyId && (
                     <AssignDelivery order={o} pharmacyId={pharmacyId} pickupAddress={pharmacy?.address} />
                   )}
-                  {o.status !== "delivered" && (
+                  {pharmacyNextStage(o.status) && (
                     <Button size="sm" className="w-full" onClick={() => advanceOrder(o)}>
                       Mark {ORDER_STAGES[ORDER_STAGES.indexOf(o.status) + 1] ?? "delivered"}
                     </Button>
@@ -540,7 +542,7 @@ export default function PharmacyDashboard() {
                         >
                           <MessageSquare className="h-4 w-4 mr-1.5" /> Chat with patient
                         </Button>
-                        {o.status !== "delivered" && (
+                        {pharmacyNextStage(o.status) && (
                           <Button size="sm" className="flex-1" onClick={() => advanceOrder(o)}>
                             Mark {ORDER_STAGES[ORDER_STAGES.indexOf(o.status) + 1] ?? "delivered"}
                           </Button>

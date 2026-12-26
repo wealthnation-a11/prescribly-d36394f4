@@ -1,3 +1,4 @@
+import { localDateKey } from '@/lib/appointments';
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export default function HydrationSchedule() {
   const [slots, setSlots] = useState<Slot[]>([]);
 
   const sched = useMemo(() => buildHydrationSchedule(liters), [liters]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateKey();
 
   // Load or seed today's slots from DB
   useEffect(() => {
@@ -96,6 +97,7 @@ export default function HydrationSchedule() {
     setSlots(slots.map(s => s.slot_index === slot.slot_index ? { ...s, status } : s));
     if (slot.id) {
       const { error } = await supabase.from("hydration_slots").update({ status, taken_at }).eq("id", slot.id);
+      if (!error) window.dispatchEvent(new Event("wellness-updated"));
       if (error) {
         setSlots(previous);
         toast({ title: "Couldn't save", description: "Please wait for the scheduled time and try again.", variant: "destructive" });

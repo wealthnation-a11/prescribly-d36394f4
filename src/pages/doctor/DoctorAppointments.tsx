@@ -294,7 +294,7 @@ export const DoctorAppointments = () => {
                             <Clock className="w-4 h-4" />
                             <span>{format(new Date(appointment.scheduled_time), 'h:mm a')}</span>
                             <span className="text-slate-400">•</span>
-                            <span>{appointment.duration_minutes || 30} min</span>
+                            <span>{appointment.duration_minutes || 20} min</span>
                           </div>
                           {appointment.notes && (
                             <p className="text-sm text-slate-600 mt-1 truncate">

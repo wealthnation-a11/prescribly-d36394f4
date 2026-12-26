@@ -1,3 +1,4 @@
+import { localDateKey } from '@/lib/appointments';
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -44,6 +45,9 @@ const HydrationChallenge = () => {
 
   useEffect(() => {
     loadHydrationData();
+    const handler = () => loadHydrationData();
+    window.addEventListener('wellness-updated', handler);
+    return () => window.removeEventListener('wellness-updated', handler);
   }, []);
 
   const loadHydrationData = async () => {
@@ -55,20 +59,15 @@ const HydrationChallenge = () => {
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
       
-      const { data, error } = await supabase
-        .from('user_hydration_log')
-        .select('*')
-        .eq('user_id', user.id)
-        .gte('date', sevenDaysAgo.toISOString().split('T')[0])
-        .order('date', { ascending: false });
-
+      const { data, error } = await supabase.rpc('my_wellness_reports', {
+        p_from: localDateKey(sevenDaysAgo), p_to: localDateKey(), p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
       if (error) throw error;
-
-      const logs = data || [];
+      const logs = (data || []).map(r => ({ id: r.date, date: r.date, glasses_drank: Number(r.glasses) }));
       setWeeklyLogs(logs);
 
       // Set today's glasses
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       const todayLog = logs.find(log => log.date === today);
       setTodayGlasses(todayLog?.glasses_drank || 0);
 
@@ -133,30 +132,15 @@ const HydrationChallenge = () => {
         return;
       }
 
-      const today = new Date().toISOString().split('T')[0];
-      const newGlassCount = todayGlasses + 1;
-
-      const { error } = await supabase
-        .from('user_hydration_log')
-        .upsert({
-          user_id: user.id,
-          date: today,
-          glasses_drank: newGlassCount
-        }, {
-          onConflict: 'user_id,date'
-        });
-
+      const { data: due, error: dueError } = await supabase.from('hydration_slots').select('id').eq('user_id', user.id).eq('log_date', localDateKey()).eq('status','pending').lte('scheduled_at', new Date().toISOString()).order('scheduled_at').limit(1);
+      if (dueError) throw dueError;
+      if (!due?.length) {
+        toast({ title: 'Use your water schedule', description: 'Log the next glass when its scheduled time arrives.' });
+        return;
+      }
+      const { error } = await supabase.from('hydration_slots').update({status:'taken',taken_at:new Date().toISOString()}).eq('id',due[0].id).eq('status','pending');
       if (error) throw error;
-
-      setTodayGlasses(newGlassCount);
-      
-      // Update user points
-      try { await supabase.rpc('award_wellness_points' as any, { _activity: 'water_slot', _qty: 1 }); } catch { /* optional */ }
-
-      toast({
-        title: "Great job! 💧",
-        description: `Glass ${newGlassCount} logged! +10 points earned.`
-      });
+      toast({ title: 'Great job! 💧', description: 'Your glass is saved in your water schedule and daily report.' });
 
       // Reload data to update streak
       loadHydrationData();
@@ -356,7 +340,7 @@ const HydrationChallenge = () => {
                 {Array.from({ length: 7 }, (_, i) => {
                   const date = new Date();
                   date.setDate(date.getDate() - (6 - i));
-                  const dateString = date.toISOString().split('T')[0];
+                  const dateString = localDateKey(date);
                   const dayLog = weeklyLogs.find(log => log.date === dateString);
                   const glasses = dayLog?.glasses_drank || 0;
                   const goalMet = glasses >= DAILY_GOAL;

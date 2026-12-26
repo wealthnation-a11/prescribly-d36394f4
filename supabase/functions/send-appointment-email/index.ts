@@ -1,3 +1,4 @@
+import { storedAppointmentTime } from '../_shared/appointmentTime.ts';
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
@@ -91,14 +92,14 @@ serve(async (req) => {
       emailData = {
         to_email: appointment.doctor_profile?.email || '',
         subject: 'New Appointment Request - PrescriblyCare',
-        message: `Dear Dr. ${appointment.doctor_profile?.first_name || ''} ${appointment.doctor_profile?.last_name || ''},\n\nYou have received a new appointment request from ${appointment.patient_profile?.first_name || ''} ${appointment.patient_profile?.last_name || ''}.\n\nScheduled Time: ${new Date(appointment.scheduled_time).toLocaleString()}\n\nPlease log in to your dashboard to review and approve this appointment.\n\nBest regards,\nPrescriblyCare Team`,
+        message: `Dear Dr. ${appointment.doctor_profile?.first_name || ''} ${appointment.doctor_profile?.last_name || ''},\n\nYou have received a new appointment request from ${appointment.patient_profile?.first_name || ''} ${appointment.patient_profile?.last_name || ''}.\n\nScheduled Time: ${storedAppointmentTime(appointment) || 'Time to be confirmed'}\n\nPlease log in to your dashboard to review and approve this appointment.\n\nBest regards,\nPrescriblyCare Team`,
         notification_type: 'appointment_request'
       };
     } else if (notification_type === 'appointment_approved') {
       emailData = {
         to_email: appointment.patient_profile?.email || '',
         subject: 'Appointment Approved - PrescriblyCare',
-        message: `Dear ${appointment.patient_profile?.first_name || ''} ${appointment.patient_profile?.last_name || ''},\n\nYour appointment with Dr. ${appointment.doctor_profile?.first_name || ''} ${appointment.doctor_profile?.last_name || ''} has been approved!\n\nScheduled Time: ${new Date(appointment.scheduled_time).toLocaleString()}\n\nYou can now access your consultation through your dashboard.\n\nBest regards,\nPrescriblyCare Team`,
+        message: `Dear ${appointment.patient_profile?.first_name || ''} ${appointment.patient_profile?.last_name || ''},\n\nYour appointment with Dr. ${appointment.doctor_profile?.first_name || ''} ${appointment.doctor_profile?.last_name || ''} has been approved!\n\nScheduled Time: ${storedAppointmentTime(appointment) || 'Time to be confirmed'}\n\nYou can now access your consultation through your dashboard.\n\nBest regards,\nPrescriblyCare Team`,
         notification_type: 'appointment_approved'
       };
     }

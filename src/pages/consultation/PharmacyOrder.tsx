@@ -64,7 +64,7 @@ export default function PharmacyOrder() {
     };
     load();
     const channel = supabase
-      .channel(`order-${orderId}`)
+      .channel(`order-${orderId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "pharmacy_orders", filter: `id=eq.${orderId}` },

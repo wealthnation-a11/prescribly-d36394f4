@@ -1,11 +1,11 @@
+import { streamChatCompletion, GatewayError } from 'npm:@lovable.dev/ai-gateway@0.4.1';
+import type {} from '../_shared/ai-gateway/models.d.ts';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { storedAppointmentTime } from '../_shared/appointmentTime.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.3";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 // The browser sends only the person's new question. Earlier turns, including the
 // assistant's replies, are kept on the server so a caller cannot write them.
@@ -24,6 +24,7 @@ const HISTORY_LIMIT = 20;
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  if (req.method !== "POST") return new Response(JSON.stringify({error:"Method not allowed"}), {status:405,headers:{...corsHeaders,"Content-Type":"application/json"}});
   try {
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -53,19 +54,19 @@ serve(async (req) => {
       .limit(HISTORY_LIMIT);
     const history = (past ?? []).reverse()
       .filter((m) => m.role === "user" || m.role === "assistant")
-      .map((m) => ({ role: m.role, content: m.content }));
+      .map((m) => ({ role: m.role === "assistant" ? "assistant" as const : "user" as const, content: m.content }));
     await admin.from("ai_chat_messages").insert({ user_id: user.id, role: "user", content: question });
-    const userMessages = [...history, { role: "user", content: question }];
+    const userMessages = [...history, { role: "user" as const, content: question }];
 
     // Fetch dashboard context (compact)
     const [{ data: appts }, { data: rx }, { data: pays }] = await Promise.all([
-      supabase.from("appointments").select("scheduled_time,status,appointment_type").eq("patient_id", user.id).order("scheduled_time", { ascending: false }).limit(5),
+      supabase.from("appointments").select("scheduled_date,scheduled_time,status,appointment_type").eq("patient_id", user.id).order("scheduled_date", { ascending: false }).order("scheduled_time", { ascending: false }).limit(5),
       supabase.from("patient_prescriptions").select("drug_name,dosage,frequency,status").eq("patient_id", user.id).limit(5),
       supabase.from("consultation_payments").select("amount,currency,status,created_at").eq("patient_id", user.id).order("created_at", { ascending: false }).limit(3),
     ]);
 
     const context = `User dashboard data (use only if relevant to the question):
-Appointments: ${JSON.stringify(appts ?? [])}
+Appointments: ${JSON.stringify((appts ?? []).map(a => ({...a,scheduled_at:storedAppointmentTime(a)})))}
 Prescriptions: ${JSON.stringify(rx ?? [])}
 Recent payments: ${JSON.stringify(pays ?? [])}`;
 
@@ -77,26 +78,11 @@ Always include this disclaimer when giving health information: "This is general 
 
 ${context}`;
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
-
-    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [{ role: "system", content: system }, ...userMessages],
-        stream: true,
-      }),
+    const stream = await streamChatCompletion({
+      model: "google/gemini-3-flash-preview",
+      messages: [{role:"system",content:system}, ...userMessages],
     });
-
-    if (!r.ok) {
-      if (r.status === 429) return new Response(JSON.stringify({ error: "Rate limit, try again shortly." }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      if (r.status === 402) return new Response(JSON.stringify({ error: "AI credits exhausted." }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      const t = await r.text();
-      console.error("AI gateway error", r.status, t);
-      return new Response(JSON.stringify({ error: "AI gateway error" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-    }
+    const r = stream.toResponse();
 
     // Pass the stream through unchanged while collecting the reply, then store it.
     const decoder = new TextDecoder();
@@ -129,7 +115,9 @@ ${context}`;
 
     return new Response(r.body!.pipeThrough(saved), { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
   } catch (e) {
-    console.error("ai-chatbot error", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const status = e instanceof GatewayError && [402,403,429].includes(e.httpStatus || 0) ? e.httpStatus! : 500;
+    console.error("ai-chatbot failure", e instanceof GatewayError ? e.code : "application_error");
+    const error = status === 402 ? "The assistant is temporarily unavailable because its AI balance needs attention." : status === 429 ? "The assistant is busy. Please try again shortly." : "The assistant could not answer right now. Please try again later.";
+    return new Response(JSON.stringify({ error }), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
 });

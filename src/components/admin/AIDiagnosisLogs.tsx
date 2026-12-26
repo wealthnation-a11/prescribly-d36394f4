@@ -40,7 +40,7 @@ const AIDiagnosisLogs = () => {
   // Real-time subscription for new AI diagnosis logs
   useEffect(() => {
     const channel = supabase
-      .channel('ai-diagnosis-changes')
+      .channel(`ai-diagnosis-changes-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

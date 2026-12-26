@@ -24,6 +24,7 @@ export const AIChatBubble = () => {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(false);
+  const [chatError, setChatError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Sync dismissed state with sessionStorage per-user.
@@ -63,6 +64,7 @@ export const AIChatBubble = () => {
     setMessages(next);
     setInput("");
     setLoading(true);
+    setChatError(null);
 
     try {
       const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-chatbot`;
@@ -76,9 +78,10 @@ export const AIChatBubble = () => {
         body: JSON.stringify({ message: text, new_conversation: messages.length === 0 }),
       });
 
-      if (resp.status === 429) { toast({ title: "Slow down", description: "Too many requests, try again shortly." }); setLoading(false); return; }
-      if (resp.status === 402) { toast({ title: "AI unavailable", description: "AI credits exhausted." }); setLoading(false); return; }
-      if (!resp.ok || !resp.body) { toast({ title: "AI error", variant: "destructive" }); setLoading(false); return; }
+      if (!resp.ok || !resp.body) {
+        const detail = await resp.json().catch(() => ({}));
+        throw new Error(detail.error || 'The assistant could not reply. Please try again later.');
+      }
 
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
@@ -100,6 +103,10 @@ export const AIChatBubble = () => {
           if (json === "[DONE]") break;
           try {
             const parsed = JSON.parse(json);
+            if (parsed.error) {
+              setChatError('The reply was interrupted. Please try again later.');
+              continue;
+            }
             const delta = parsed.choices?.[0]?.delta?.content;
             if (delta) {
               assistantText += delta;
@@ -108,9 +115,10 @@ export const AIChatBubble = () => {
           } catch { buf = line + "\n" + buf; break; }
         }
       }
+      if (!assistantText.trim()) setChatError('No reply arrived. Please try again later.');
     } catch (e) {
-      console.error(e);
-      toast({ title: "Failed to reach assistant", variant: "destructive" });
+      setChatError(e instanceof Error ? e.message : 'The assistant could not reply.');
+      setInput(text);
     } finally {
       setLoading(false);
     }
@@ -164,7 +172,7 @@ export const AIChatBubble = () => {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-sm leading-tight">PrescriblyCare Assistant</p>
-                <p className="text-[11px] opacity-85">Online · Your 24/7 health companion</p>
+                <p className="text-[11px] opacity-85">Your health companion</p>
               </div>
               <button onClick={() => setOpen(false)} aria-label="Minimize" className="h-8 w-8 rounded-full grid place-items-center hover:bg-primary-foreground/15 transition-colors">
                 <Minus className="w-4 h-4" />
@@ -221,6 +229,7 @@ export const AIChatBubble = () => {
             )}
           </div>
 
+          {chatError && <div role="alert" className="mx-3 mb-2 rounded-xl bg-destructive/10 p-3 text-xs text-destructive">{chatError}</div>}
           {/* Composer */}
           <div className="border-t bg-card px-3 pt-3 pb-2">
             <form

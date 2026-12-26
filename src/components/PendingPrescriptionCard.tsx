@@ -52,7 +52,7 @@ export const PendingPrescriptionCard: React.FC<PendingPrescriptionCardProps> = (
     fetchStatus();
 
     const channel = supabase
-      .channel(`pending-approval-${sessionId}`)
+      .channel(`pending-approval-${sessionId}-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

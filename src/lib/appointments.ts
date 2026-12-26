@@ -28,7 +28,7 @@ export function normalizeAppointment<T extends Record<string, any>>(row: T) {
     ...row,
     scheduled_time: appointmentDateTime(row),
     consultation_fee: Number(row.payment_amount ?? 0),
-    duration_minutes: 30,
+    duration_minutes: 20,
     patient_address: address,
     notes: row.reason || (address ? null : row.notes) || null,
   };

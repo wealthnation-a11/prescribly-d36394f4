@@ -75,7 +75,7 @@ export default function LiveConsultation() {
   useEffect(() => {
     if (!sessionId) return;
     const ch = supabase
-      .channel(`live-session-${sessionId}-${Date.now()}`)
+      .channel(`live-session-${sessionId}-${Date.now()}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "consultation_sessions", filter: `id=eq.${sessionId}` },
@@ -190,7 +190,7 @@ export default function LiveConsultation() {
   useEffect(() => {
     if (!sessionId) return;
     const ch = supabase
-      .channel(`consultation-status-${sessionId}`)
+      .channel(`consultation-status-${sessionId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         {

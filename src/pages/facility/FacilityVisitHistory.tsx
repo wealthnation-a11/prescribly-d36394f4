@@ -1,3 +1,5 @@
+import { useSearchParams } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 import { FacilityLayout } from "@/components/FacilityLayout";
 import { useFacilityStaff } from "@/hooks/useFacilityStaff";
 import { useQuery } from "@tanstack/react-query";
@@ -11,37 +13,20 @@ import { usePageSEO } from "@/hooks/usePageSEO";
 
 const FacilityVisitHistory = () => {
   const { facilityId } = useFacilityStaff();
+  const [params, setParams] = useSearchParams();
+  const page = Math.max(0, Number(params.get("page")) || 0);
 
   usePageSEO({
     title: "Visit History | Facility Portal",
     description: "View all patient visit registrations",
   });
 
-  const { data: codes, isLoading } = useQuery({
-    queryKey: ["facility-visit-history", facilityId],
+  const { data: codes, isLoading, isError } = useQuery({
+    queryKey: ["facility-visit-history", facilityId, page],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("registration_codes")
-        .select("*")
-        .eq("facility_id", facilityId!)
-        .order("created_at", { ascending: false })
-        .limit(100);
+      const { data, error } = await supabase.rpc('my_facility_visits', { p_facility: facilityId!, p_offset: page * 25, p_limit: 25 });
       if (error) throw error;
-
-      const patientIds = [...new Set(data?.map(c => c.patient_id).filter(Boolean))];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("user_id, first_name, last_name")
-        .in("user_id", patientIds);
-
-      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
-
-      return data?.map(c => ({
-        ...c,
-        patient_name: profileMap.has(c.patient_id)
-          ? `${profileMap.get(c.patient_id)!.first_name} ${profileMap.get(c.patient_id)!.last_name}`
-          : "Unknown",
-      })) || [];
+      return data || [];
     },
     enabled: !!facilityId,
   });
@@ -71,7 +56,7 @@ const FacilityVisitHistory = () => {
               <div className="space-y-3">
                 {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
               </div>
-            ) : !codes?.length ? (
+            ) : isError ? (<p className="text-destructive">Visit history could not load. Please try again.</p>) : !codes?.length ? (
               <p className="text-center text-muted-foreground py-8">No registration codes found</p>
             ) : (
               <div className="overflow-x-auto">
@@ -105,6 +90,7 @@ const FacilityVisitHistory = () => {
                 </Table>
               </div>
             )}
+            <div className="flex justify-between mt-4"><Button variant="outline" disabled={!page} onClick={() => setParams(p => {p.set('page', String(page-1));return p;})}>Previous visits</Button><Button variant="outline" disabled={(codes?.length || 0) < 25} onClick={() => setParams(p => {p.set('page', String(page+1));return p;})}>Next visits</Button></div>
           </CardContent>
         </Card>
       </div>

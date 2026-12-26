@@ -395,7 +395,7 @@ const EnhancedRecentActivity = () => {
     if (!user?.id || isDoctor) return;
 
     const channel = supabase
-      .channel(`patient-recent-activity-${user.id}`)
+      .channel(`patient-recent-activity-${user.id}-${crypto.randomUUID()}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_history', filter: `user_id=eq.${user.id}` }, () => {
         queryClient.invalidateQueries({ queryKey: ['patient-diagnostics', user.id] });
       })

@@ -37,7 +37,7 @@ export const useAppointmentAccess = () => {
 
     // Subscribe to appointment changes
     const channel = supabase
-      .channel('appointment-access-updates')
+      .channel(`appointment-access-updates-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

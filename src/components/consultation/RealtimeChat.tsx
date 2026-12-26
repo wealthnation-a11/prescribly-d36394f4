@@ -177,7 +177,7 @@ export function RealtimeChat({ kind, parentId, myRole, disabled, headerSlot, cla
   useEffect(() => {
     if (!parentId) return;
     const channel = supabase
-      .channel(`${kind}-chat-${parentId}`)
+      .channel(`${kind}-chat-${parentId}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table, filter: `${fk}=eq.${parentId}` },

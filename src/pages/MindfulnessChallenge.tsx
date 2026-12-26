@@ -1,3 +1,4 @@
+import { localDateKey } from '@/lib/appointments';
 import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -75,32 +76,15 @@ const MindfulnessChallenge = () => {
 
   const loadMindfulnessData = async () => {
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       const weekAgo = new Date();
       weekAgo.setDate(weekAgo.getDate() - 7);
       const weekAgoStr = weekAgo.toISOString().split('T')[0];
 
-      // Fetch today's log using type assertion for new table
-      const { data: todayData } = await supabase
-        .from('user_mindfulness_log' as any)
-        .select('*')
-        .eq('user_id', user!.id)
-        .eq('date', today)
-        .single();
-
-      if (todayData) {
-        setTodayLog(todayData as unknown as MindfulnessLog);
-      }
-
-      // Fetch weekly logs
-      const { data: weeklyData } = await supabase
-        .from('user_mindfulness_log' as any)
-        .select('*')
-        .eq('user_id', user!.id)
-        .gte('date', weekAgoStr)
-        .order('date', { ascending: false });
-
-      const logs = (weeklyData || []) as unknown as MindfulnessLog[];
+      const { data, error } = await supabase.rpc('my_wellness_reports', {p_from: localDateKey(weekAgo),p_to:localDateKey(),p_timezone:Intl.DateTimeFormat().resolvedOptions().timeZone});
+      if (error) throw error;
+      const logs: MindfulnessLog[] = (data || []).map(r => ({id:r.date,date:r.date,minutes:Number(r.meditation_minutes),sessions:0,goal_reached:Number(r.meditation_minutes)>=10}));
+      setTodayLog(logs.find(r => r.date===localDateKey()) || null);
       setWeeklyLogs(logs);
 
       // Calculate streak
@@ -138,7 +122,7 @@ const MindfulnessChallenge = () => {
     if (!user?.id) return;
 
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateKey();
       const minutesCompleted = Math.floor(timerSeconds / 60);
       const newTotal = (todayLog?.minutes || 0) + minutesCompleted;
       const newSessions = (todayLog?.sessions || 0) + 1;
@@ -146,7 +130,7 @@ const MindfulnessChallenge = () => {
       const pointsChange = earlyEnd ? -10 : (goalReached && !todayLog?.goal_reached ? 20 : 0);
 
       // Persist the meditation session itself
-      await supabase.from('meditation_sessions').insert({
+      const {error: sessionError} = await supabase.from('meditation_sessions').insert({
         user_id: user.id,
         started_at: new Date(Date.now() - timerSeconds * 1000).toISOString(),
         ended_at: new Date().toISOString(),
@@ -157,29 +141,14 @@ const MindfulnessChallenge = () => {
         points_change: pointsChange,
       });
 
-      // Daily summary
-      const { error } = await supabase
-        .from('user_mindfulness_log' as any)
-        .upsert({
-          user_id: user.id,
-          date: today,
-          minutes: newTotal,
-          sessions: newSessions,
-          goal_reached: goalReached
-        }, { onConflict: 'user_id,date' });
-
-      if (error) throw error;
-
-      if (pointsChange !== 0) {
-        await (supabase.rpc as any)('update_user_points', { user_uuid: user.id, points_to_add: pointsChange });
-      }
+      if (sessionError) throw sessionError;
 
       toast({
         title: earlyEnd ? "Session ended early" : "Session Complete! 🧘",
         description: earlyEnd
-          ? "−10 points. Try to finish next time!"
+          ? `${minutesCompleted} minutes saved. Every moment of calm counts.`
           : goalReached
-            ? `You've reached your 10-minute goal! +20 points`
+            ? `You've reached your 10-minute goal!`
             : `${minutesCompleted} minutes logged. ${Math.max(0, 10 - newTotal)} more to goal!`,
         variant: earlyEnd ? "destructive" : "default",
       });

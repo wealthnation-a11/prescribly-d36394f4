@@ -35,7 +35,7 @@ export const NotificationsList = () => {
 
     // Subscribe to real-time notifications
     const channel = supabase
-      .channel('user-notifications')
+      .channel(`user-notifications-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {

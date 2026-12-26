@@ -63,7 +63,7 @@ export default function LogisticsDashboard() {
     loadJobs(company.id);
 
     const channel = supabase
-      .channel(`logistics-${company.id}`)
+      .channel(`logistics-${company.id}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "delivery_orders", filter: `logistics_company_id=eq.${company.id}` },
@@ -202,7 +202,7 @@ export default function LogisticsDashboard() {
         </div>
 
         {/* Stage progress */}
-        <ol className="grid grid-cols-4 gap-1" aria-label="Delivery stage">
+        <ol className="grid grid-cols-5 gap-1" aria-label="Delivery stage">
           {STAGES.map((st, i) => {
             const reached = i <= STAGES.indexOf(job.status as (typeof STAGES)[number]);
             return (

@@ -68,7 +68,7 @@ const FacilityCodeVerification = () => {
 
       if (data) {
         toast({ title: "Visit Confirmed!", description: `Patient ${result.patient_first_name} ${result.patient_last_name} has been checked in.` });
-        setResult({ ...result, status: "used", confirmed_at: new Date().toISOString() });
+        setResult({ ...result, status: "used", verified_at: new Date().toISOString() });
       } else {
         toast({ title: "Cannot Confirm", description: "Code may already be used or expired", variant: "destructive" });
       }
@@ -79,7 +79,7 @@ const FacilityCodeVerification = () => {
     }
   };
 
-  const isExpired = result && new Date(result.expires_at) < new Date();
+  const isExpired = result?.status === "expired";
   const isUsed = result?.status === "used";
   const canConfirm = result && !isExpired && !isUsed;
 
@@ -191,20 +191,14 @@ const FacilityCodeVerification = () => {
                     <p className="font-medium">{format(new Date(result.created_at), "PPp")}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="h-5 w-5 text-amber-500 mt-0.5" />
-                  <div>
-                    <p className="text-xs text-muted-foreground">Expires</p>
-                    <p className="font-medium">{format(new Date(result.expires_at), "PPp")}</p>
-                  </div>
-                </div>
+
               </div>
 
-              {result.confirmed_at && (
+              {result.verified_at && (
                 <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-2">
                   <CheckCircle className="h-4 w-4 text-emerald-500" />
                   <span className="text-sm text-emerald-700 dark:text-emerald-400">
-                    Confirmed at {format(new Date(result.confirmed_at), "PPp")}
+                    Confirmed at {format(new Date(result.verified_at), "PPp")}
                   </span>
                 </div>
               )}

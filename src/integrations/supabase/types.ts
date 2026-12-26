@@ -4836,11 +4836,36 @@ export type Database = {
         Returns: undefined
       }
       my_facility_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_facility_visits: {
+        Args: { p_facility: string; p_limit?: number; p_offset?: number }
+        Returns: {
+          code: string
+          created_at: string
+          id: string
+          patient_name: string
+          status: string
+          verified_at: string
+        }[]
+      }
       my_logistics_company_id: {
         Args: Record<PropertyKey, never>
         Returns: string
       }
       my_pharmacy_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_wellness_reports: {
+        Args: { p_from: string; p_timezone?: string; p_to: string }
+        Returns: {
+          date: string
+          glasses: number
+          medication_taken: number
+          medication_total: number
+          meditation_minutes: number
+          sleep_hours: number
+          step_goal: number
+          steps: number
+          water_goal: number
+        }[]
+      }
       pharmacy_serves_patient: { Args: { _patient: string }; Returns: boolean }
       record_blog_post_view: { Args: { _post_id: string }; Returns: undefined }
       record_steps: {

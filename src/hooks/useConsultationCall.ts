@@ -246,7 +246,7 @@ export function useConsultationCall(opts: {
 
     if (channelRef.current) supabase.removeChannel(channelRef.current);
     const channel = supabase
-      .channel(`call-signals-${sessionId}-${userIdRef.current}-${Date.now()}`)
+      .channel(`call-signals-${sessionId}-${userIdRef.current}-${Date.now()}-${crypto.randomUUID()}`)
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "consultation_call_signals", filter: `session_id=eq.${sessionId}` },

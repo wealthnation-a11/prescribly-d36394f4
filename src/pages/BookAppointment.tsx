@@ -118,7 +118,7 @@ export default function BookAppointment() {
     
     // Subscribe to appointment changes for real-time updates
     const appointmentsChannel = supabase
-      .channel('patient-appointment-updates')
+      .channel(`patient-appointment-updates-${crypto.randomUUID()}`)
       .on(
         'postgres_changes',
         {
@@ -333,7 +333,7 @@ export default function BookAppointment() {
 
       // Set up real-time subscription for appointment status updates
       const statusChannel = supabase
-        .channel('appointment-status-updates')
+        .channel(`appointment-status-updates-${crypto.randomUUID()}`)
         .on(
           'postgres_changes',
           {
