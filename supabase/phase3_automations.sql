@@ -22,26 +22,35 @@ ALTER TABLE public.automation_emails ENABLE ROW LEVEL SECURITY;
 CREATE INDEX automation_emails_due ON public.automation_emails(fire_at,id) WHERE sent_at IS NULL AND cancelled_at IS NULL;
 CREATE INDEX automation_emails_user ON public.automation_emails(user_id);
 CREATE FUNCTION public.queue_ambassador_celebration() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ DECLARE n int; BEGIN
+ BEGIN
  PERFORM 1 FROM public.ambassador_enrollments WHERE user_id=NEW.referrer_id FOR UPDATE;
  INSERT INTO public.automation_emails(user_id,kind,event_key,source_id,payload) VALUES(NEW.referrer_id,'ambassador_earning',NEW.id::text,NEW.id,jsonb_build_object('amount',NEW.amount)) ON CONFLICT DO NOTHING;
- INSERT INTO public.notifications(user_id,title,message,type) VALUES(NEW.referrer_id,'You made a difference! 🎉','A referred consultation is complete. You earned ₦'||NEW.amount::text||'. Keep sharing care with PrescriblyCare.','ambassador');
+ INSERT INTO public.notifications(user_id,title,message,type,metadata) VALUES(NEW.referrer_id,'You just earned ₦'||trim(to_char(NEW.amount,'FM999,999,990'))||'! 🎉','A patient you referred completed a consultation. Thank you for sharing care with PrescriblyCare.','ambassador',jsonb_build_object('url','/ambassador'));
  SELECT count(DISTINCT referred_user_id) INTO n FROM public.referral_earnings WHERE referrer_id=NEW.referrer_id;
  IF n>=5 THEN
    INSERT INTO public.automation_emails(user_id,kind,event_key,payload) VALUES(NEW.referrer_id,'ambassador_milestone','five-patients',jsonb_build_object('patients',n)) ON CONFLICT DO NOTHING;
-   IF FOUND THEN INSERT INTO public.notifications(user_id,title,message,type) VALUES(NEW.referrer_id,'Your MVP milestone is here! 🏆','Five referred patients have completed consultations. You can now request a payout from your available ambassador earnings.','ambassador'); END IF;
- END IF; RETURN NEW; END $$;
+   IF FOUND THEN INSERT INTO public.notifications(user_id,title,message,type,metadata) VALUES(NEW.referrer_id,'Withdrawal unlocked! You are an MVP 🏆','Five patients you referred have completed consultations. You can now request a payout of your ambassador earnings.','ambassador',jsonb_build_object('url','/ambassador')); END IF;
+ END IF;
+ EXCEPTION WHEN OTHERS THEN NULL; END;
+ RETURN NEW; END $$;
 CREATE TRIGGER ambassador_celebration AFTER INSERT ON public.referral_earnings FOR EACH ROW EXECUTE FUNCTION public.queue_ambassador_celebration();
 CREATE FUNCTION public.queue_consultation_recovery() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN
+ BEGIN
  IF NEW.status='pending_payment' AND NEW.fee>0 THEN INSERT INTO public.automation_emails(user_id,kind,event_key,source_id,fire_at) VALUES(NEW.patient_id,'consultation_recovery',NEW.id::text,NEW.id,NEW.created_at+interval '25 minutes') ON CONFLICT DO NOTHING; END IF;
  IF TG_OP='UPDATE' AND NEW.status IS DISTINCT FROM 'pending_payment' THEN UPDATE public.automation_emails SET cancelled_at=now() WHERE kind='consultation_recovery' AND source_id=NEW.id AND sent_at IS NULL; END IF;
+
+ EXCEPTION WHEN OTHERS THEN NULL; END;
  RETURN NEW; END $$;
 CREATE TRIGGER consultation_recovery AFTER INSERT OR UPDATE OF status ON public.consultation_sessions FOR EACH ROW EXECUTE FUNCTION public.queue_consultation_recovery();
 CREATE FUNCTION public.queue_lab_ready_email() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN
+ BEGIN
  IF TG_TABLE_NAME='lab_orders' THEN
    IF NEW.status='completed' AND nullif(trim(NEW.result_url),'') IS NOT NULL THEN INSERT INTO public.automation_emails(user_id,kind,event_key,source_id,payload) VALUES(NEW.patient_id,'lab_ready','lab:'||NEW.id::text,NEW.id,jsonb_build_object('url','/consultation/labs','source','lab')) ON CONFLICT DO NOTHING; END IF;
  ELSE
    IF NEW.status='paid' THEN INSERT INTO public.automation_emails(user_id,kind,event_key,source_id,payload) VALUES(NEW.user_id,'lab_ready','scan:'||NEW.id::text,NEW.id,jsonb_build_object('url','/scan-results/'||NEW.id::text,'source','scan')) ON CONFLICT DO NOTHING; END IF;
- END IF; RETURN NEW; END $$;
+ END IF;
+ EXCEPTION WHEN OTHERS THEN NULL; END;
+ RETURN NEW; END $$;
 CREATE TRIGGER lab_ready_email AFTER INSERT OR UPDATE OF status,result_url ON public.lab_orders FOR EACH ROW EXECUTE FUNCTION public.queue_lab_ready_email();
 CREATE TRIGGER scan_ready_email AFTER UPDATE OF status ON public.medical_result_scans FOR EACH ROW EXECUTE FUNCTION public.queue_lab_ready_email();
 CREATE FUNCTION public.phase3_email_eligible(p_id uuid) RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$ SELECT EXISTS(SELECT 1 FROM public.automation_emails e JOIN auth.users u ON u.id=e.user_id LEFT JOIN public.automation_preferences ap ON ap.user_id=e.user_id WHERE e.id=p_id AND e.cancelled_at IS NULL AND u.email_confirmed_at IS NOT NULL AND coalesce(ap.emails_enabled,true) AND (e.kind<>'consultation_recovery' OR EXISTS(SELECT 1 FROM public.consultation_sessions c WHERE c.id=e.source_id AND c.status='pending_payment' AND c.fee>0 AND c.started_at IS NULL AND c.created_at>now()-interval '24 hours')) AND (e.kind<>'lab_ready' OR ((e.payload->>'source'='lab' AND EXISTS(SELECT 1 FROM public.lab_orders l WHERE l.id=e.source_id AND l.status='completed' AND nullif(trim(l.result_url),'') IS NOT NULL)) OR (e.payload->>'source'='scan' AND EXISTS(SELECT 1 FROM public.medical_result_scans s WHERE s.id=e.source_id AND s.status='paid'))))) $$;
