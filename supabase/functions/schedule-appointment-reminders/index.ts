@@ -1,3 +1,4 @@
+import { storedAppointmentTime } from '../_shared/appointmentTime.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
 
 const corsHeaders = {
@@ -25,34 +26,32 @@ Deno.serve(async (req) => {
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    const oneHourFromNow = new Date();
-    oneHourFromNow.setHours(oneHourFromNow.getHours() + 1);
+    const soon = new Date();
+    soon.setMinutes(soon.getMinutes() + 30);
 
     const { data: appointments, error } = await supabase
       .from('appointments')
-      .select(`id, patient_id, doctor_id, scheduled_time, status, profiles!appointments_doctor_id_fkey(first_name, last_name)`)
+      .select(`id, patient_id, doctor_id, scheduled_date, scheduled_time, status, profiles!appointments_doctor_id_fkey(first_name, last_name)`)
       .eq('status', 'approved')
-      .gte('scheduled_time', new Date().toISOString())
-      .lte('scheduled_time', oneHourFromNow.toISOString());
+      .gte('scheduled_date', new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }))
+      .lte('scheduled_date', soon.toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }));
 
     if (error) throw error;
 
     const remindersSent = [];
 
     for (const appointment of appointments || []) {
-      const doctorName = `Dr. ${appointment.profiles.first_name} ${appointment.profiles.last_name}`;
-      const appointmentTime = new Date(appointment.scheduled_time).toLocaleString();
-
-      const { error: pushError } = await supabase.functions.invoke('send-push-notification', {
-        body: {
-          userId: appointment.patient_id,
-          title: 'Appointment Reminder',
-          body: `Your appointment with ${doctorName} is in 1 hour at ${appointmentTime}`,
-          url: `/book-appointment`,
-          type: 'appointment_reminder'
-        }
-      });
-
+      const combined = storedAppointmentTime(appointment);
+      if (!combined) continue;
+      // Existing appointment scheduling uses the clinic calendar in Lagos.
+      const start = new Date(combined.replace(' ','T') + ':00+01:00');
+      const fireAt = new Date(start.getTime() - 30 * 60000);
+      if (fireAt.getTime() < Date.now() - 70000 || start > soon) continue;
+      const {error: pushError} = await supabase.from('scheduled_push').upsert({
+        user_id: appointment.patient_id, tag: `appt:${appointment.id}`,
+        title: 'Consultation in 30 minutes', body: `Your consultation starts at ${appointment.scheduled_time}. Open PrescriblyCare to get ready.`,
+        url:'/book-appointment',fire_at:fireAt.toISOString(),repeat_daily:false,
+      }, {onConflict:'user_id,tag',ignoreDuplicates:true});
       if (!pushError) remindersSent.push(appointment.id);
     }
 

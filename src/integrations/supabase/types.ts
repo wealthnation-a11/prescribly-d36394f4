@@ -285,6 +285,93 @@ export type Database = {
         }
         Relationships: []
       }
+      automation_emails: {
+        Row: {
+          attempts: number
+          cancelled_at: string | null
+          claimed_at: string | null
+          event_key: string
+          fire_at: string
+          id: string
+          kind: string
+          lease_token: string | null
+          payload: NonNullable<Json>
+          sent_at: string | null
+          source_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          cancelled_at?: string | null
+          claimed_at?: string | null
+          event_key: string
+          fire_at?: string
+          id?: string
+          kind: string
+          lease_token?: string | null
+          payload?: NonNullable<Json>
+          sent_at?: string | null
+          source_id?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          cancelled_at?: string | null
+          claimed_at?: string | null
+          event_key?: string
+          fire_at?: string
+          id?: string
+          kind?: string
+          lease_token?: string | null
+          payload?: NonNullable<Json>
+          sent_at?: string | null
+          source_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_emails_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      automation_preferences: {
+        Row: {
+          emails_enabled: boolean
+          timezone: string
+          updated_at: string
+          user_id: string
+          wellness_enabled: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          emails_enabled?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id: string
+          wellness_enabled?: boolean
+        }
+        Update: {
+          emails_enabled?: boolean
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+          wellness_enabled?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       baby_growth_data: {
         Row: {
           development: string | null
@@ -4647,6 +4734,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ack_phase3_email: {
+        Args: { p_id: string; p_lease: string }
+        Returns: boolean
+      }
       admin_appointment_stats: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -4723,6 +4814,17 @@ export type Database = {
           kind: string
           organization: string
           referral_code: string
+        }[]
+      }
+      claim_phase3_emails: {
+        Args: { p_limit?: number }
+        Returns: {
+          email: string
+          first_name: string
+          id: string
+          kind: string
+          lease_token: string
+          payload: Json
         }[]
       }
       claim_referral: { Args: { _code: string }; Returns: boolean }
@@ -4835,6 +4937,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      materialize_local_pushes: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: number
+      }
       my_facility_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       my_facility_visits: {
         Args: { p_facility: string; p_limit?: number; p_offset?: number }
@@ -4867,6 +4973,20 @@ export type Database = {
         }[]
       }
       pharmacy_serves_patient: { Args: { _patient: string }; Returns: boolean }
+      phase3_email_eligible: { Args: { p_id: string }; Returns: boolean }
+      put_local_push: {
+        Args: {
+          p_body: string
+          p_day: string
+          p_key: string
+          p_time: string
+          p_title: string
+          p_url: string
+          p_user: string
+          p_zone: string
+        }
+        Returns: undefined
+      }
       record_blog_post_view: { Args: { _post_id: string }; Returns: undefined }
       record_steps: {
         Args: { p_date: string; p_delta: number; p_goal: number }
@@ -4930,6 +5050,10 @@ export type Database = {
       }
       send_call_signal: {
         Args: { _appointment_id: string; _event: string; _payload: Json }
+        Returns: undefined
+      }
+      set_my_automation_timezone: {
+        Args: { p_timezone: string }
         Returns: undefined
       }
       set_secret_pin: { Args: { _pin: string }; Returns: boolean }

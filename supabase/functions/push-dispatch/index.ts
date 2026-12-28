@@ -1,3 +1,5 @@
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { runPhase3 } from '../_shared/phase3Dispatch.ts';
 // Sends the phone alerts and the CEO welcome emails that are due. Called on a timer by the platform
 // scheduler only; it never accepts a caller-chosen recipient or text.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
@@ -10,7 +12,7 @@ import { isAllowedPushEndpoint } from '../_shared/pushEndpoint.ts';
 
 const Body = z.object({}).passthrough();
 const json = (b: unknown, status = 200) =>
-  new Response(JSON.stringify(b), { status, headers: { 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 type Due = { id: string; user_id: string | null; tag: string; title: string; body: string; url: string | null; stale: boolean };
 type Sub = { id: string; user_id: string; endpoint: string; p256dh: string | null; auth: string | null };
@@ -18,6 +20,7 @@ type Sub = { id: string; user_id: string; endpoint: string; p256dh: string | nul
 const PAGE = 1000;
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', {headers:corsHeaders});
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
   const denied = authenticateCronRequest(req);
   if (denied) return denied;
@@ -27,6 +30,7 @@ Deno.serve(async (req) => {
     if (!parsed.success) return json({ error: parsed.error.flatten().fieldErrors }, 400);
 
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+    const phase3 = await runPhase3(admin).catch(() => ({prepared:0,sent:0,failed:1}));
     // Welcome emails share this once-a-minute run; a problem there never holds up phone alerts.
     const onboarding = await sendOnboardingEmails(admin).catch(() => ({ sent: 0, failed: 1 }));
     console.log('onboarding email check', JSON.stringify(onboarding));
@@ -42,7 +46,7 @@ Deno.serve(async (req) => {
 
     // Alerts more than 90 minutes late are dropped rather than sent out of context.
     const due = ((data ?? []) as Due[]).filter((d) => !d.stale);
-    if (!due.length) return json({ due: 0, sent: 0, welcome, onboarding });
+    if (!due.length) return json({ due: 0, sent: 0, welcome, onboarding, phase3 });
 
     webpush.setVapidDetails(Deno.env.get('VAPID_SUBJECT')!, Deno.env.get('VAPID_PUBLIC_KEY')!, Deno.env.get('VAPID_PRIVATE_KEY')!);
 
@@ -93,7 +97,7 @@ Deno.serve(async (req) => {
     if (dead.size) await admin.from('push_subscriptions').delete().in('id', [...dead]);
 
     // Counts only: alert text can hold health details and is never logged.
-    return json({ due: due.length, sent, failed, removed: dead.size, welcome, onboarding });
+    return json({ due: due.length, sent, failed, removed: dead.size, welcome, onboarding, phase3 });
   } catch (e) {
     console.error('push-dispatch error', (e as { code?: string })?.code ?? 'unknown');
     return json({ error: 'Internal error' }, 500);

@@ -1,3 +1,4 @@
+import AutomationSetup from '@/components/patient/AutomationSetup';
 import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -196,6 +197,7 @@ const App = () => (
                 <BroadcastPopup />
                 <ReferralCapture />
                 <PatientIntro />
+                <AutomationSetup />
                 <Suspense fallback={<PageLoader />}>
                   <Routes>
                     {/* Public Routes */}

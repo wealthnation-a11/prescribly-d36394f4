@@ -1,3 +1,5 @@
+import AutomationSettings from '@/components/patient/AutomationSettings';
+import { PhoneAlertsBanner } from '@/components/PhoneAlertsBanner';
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,6 +55,8 @@ export default function NotificationAlarmSettings() {
       <h1 className="text-2xl font-bold mb-1">Alarm & notification settings</h1>
       <p className="text-muted-foreground mb-6">Test how hydration, medication, sleep, steps and meditation alarms reach you.</p>
 
+      <PhoneAlertsBanner/>
+      <AutomationSettings/>
       <Card className="mb-4">
         <CardHeader>
           <CardTitle className="text-base flex items-center gap-2"><Bell className="w-4 h-4" /> Permission status</CardTitle>
@@ -82,7 +86,7 @@ export default function NotificationAlarmSettings() {
           <div>Notification Triggers API: <Badge variant={supportsTriggers ? "default" : "secondary"}>{supportsTriggers ? "supported" : "unsupported"}</Badge></div>
           <div>Installed as PWA: <Badge variant={isStandalone ? "default" : "secondary"}>{isStandalone ? "yes" : "no"}</Badge></div>
           {!supportsTriggers && (
-            <p className="text-xs text-muted-foreground">Background alarms with the tab fully closed are not supported on iOS Safari and Firefox. Install as a PWA on Chrome/Android for the best experience.</p>
+            <p className="text-xs text-muted-foreground">Scheduled phone alerts use web push, not the Notification Triggers API. Turn on phone alerts above. On iPhone, add PrescriblyCare to your Home Screen first.</p>
           )}
         </CardContent>
       </Card>

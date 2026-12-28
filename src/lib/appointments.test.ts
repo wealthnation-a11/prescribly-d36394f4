@@ -7,6 +7,7 @@ describe("appointment date and time", () => {
   });
   it("carries the fee and reason onto the doctor's view", () => {
     const a = normalizeAppointment({ scheduled_date: "2026-12-20", scheduled_time: "09:00", payment_amount: 3500, reason: "Fever for 3 days", notes: null });
+    expect(a.duration_minutes).toBe(20);
     expect(a.consultation_fee).toBe(3500);
     expect(a.notes).toBe("Fever for 3 days");
   });

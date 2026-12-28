@@ -232,6 +232,13 @@
       "when": 1798245299974,
       "tag": "0032_patient_wellness_and_partner_connections",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798420633989,
+      "tag": "0033_phase3_automatic_communications",
+      "breakpoints": true
     }
   ]
 }

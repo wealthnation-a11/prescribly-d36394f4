@@ -115,7 +115,7 @@ export const AIChatBubble = () => {
           } catch { buf = line + "\n" + buf; break; }
         }
       }
-      if (!assistantText.trim()) setChatError('No reply arrived. Please try again later.');
+      if (!assistantText.trim()) { setChatError('No reply arrived. Please try again later.'); setMessages(prev => prev.filter(m => m.content)); }
     } catch (e) {
       setChatError(e instanceof Error ? e.message : 'The assistant could not reply.');
       setInput(text);
@@ -222,7 +222,7 @@ export const AIChatBubble = () => {
                   </div>
                 ) : (
                   <AssistantRow key={i}>
-                    {m.content ? <span className="whitespace-pre-wrap">{m.content}</span> : <TypingDots />}
+                    {m.content ? <span className="whitespace-pre-wrap">{m.content}</span> : loading ? <TypingDots /> : <span>Reply interrupted.</span>}
                   </AssistantRow>
                 )
               )
