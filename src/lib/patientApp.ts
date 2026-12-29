@@ -10,3 +10,5 @@ export function patientTab(path: string) {
 }
 
 export function patientShellEnabled(installed: boolean, role?: string) { return installed && ['patient','user'].includes(role || ''); }
+
+export function limitPatientBanners<T>(banners: T[]): T[] { return banners.slice(0, 6); }

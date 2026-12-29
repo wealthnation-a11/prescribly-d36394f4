@@ -759,8 +759,8 @@ html[dir="rtl"] .rtl\:ml-auto {
   .service-category-3 .service-icon { color:hsl(var(--app-rewards)); background:hsl(var(--app-rewards)/.08); }
   .wellness-tile { border:1px solid hsl(var(--border)/.6); border-radius:1rem; padding:.8rem .7rem; background:hsl(var(--card)); }
   .patient-care-card { color:hsl(var(--primary-foreground)); background:linear-gradient(120deg,hsl(var(--app-care-deep)),hsl(var(--app-care))); box-shadow:0 10px 24px -15px hsl(var(--app-care)/.5); }
-  .patient-care-art { position:absolute; right:-1rem; top:1.8rem; height:10rem; width:9rem; transform:rotate(-20deg); border-radius:50%; background:hsl(var(--primary-foreground)/.07); display:grid; place-items:center; }
-  .patient-care-art svg { height:6rem; width:6rem; color:hsl(var(--primary-foreground)/.85); filter:drop-shadow(6px 8px 0 hsl(var(--app-care-deep)/.2)); }
+  .patient-care-art { position:absolute; right:-.5rem; top:1.2rem; height:7rem; width:6rem; transform:rotate(-20deg); border-radius:50%; background:hsl(var(--primary-foreground)/.07); display:grid; place-items:center; }
+  .patient-care-art svg { height:4rem; width:4rem; color:hsl(var(--primary-foreground)/.85); filter:drop-shadow(6px 8px 0 hsl(var(--app-care-deep)/.2)); }
   .promo-card { position:relative; display:block; overflow:hidden; isolation:isolate; min-height:13rem; border-radius:1.5rem; padding:1.35rem; background:linear-gradient(125deg,hsl(var(--app-care-deep)),hsl(var(--app-care))); color:hsl(var(--primary-foreground)); }
   .promo-pharmacy { background:linear-gradient(120deg,hsl(var(--app-pharmacy)/1),hsl(var(--app-pharmacy)/.85)); }
   .promo-lab { background:linear-gradient(120deg,hsl(var(--app-lab)),hsl(var(--app-lab)/.82)); }
@@ -786,3 +786,10 @@ html[dir="rtl"] .rtl\:ml-auto {
 }
 @keyframes patient-intro-enter { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 @media (prefers-reduced-motion:reduce) { .intro-copy { animation:none; } .service-icon { transition:none; } }
+
+@layer components {
+  .patient-promo-compact { min-height:152px; height:152px; padding:1rem; border-radius:1rem; }
+  .patient-promo-compact .promo-copy h3 { font-size:1rem; }
+  .patient-promo-compact .promo-copy p { font-size:.7rem; }
+  @media (min-width:640px) { .patient-promo-compact { min-height:176px; height:176px; } }
+}

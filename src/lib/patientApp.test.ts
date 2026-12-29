@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {installedAppMode,shouldShowWalkthrough,safeBannerDestination,patientTab,patientShellEnabled} from './patientApp';
+import {installedAppMode,shouldShowWalkthrough,safeBannerDestination,patientTab,patientShellEnabled,limitPatientBanners} from './patientApp';
 describe('installed patient app rules',()=>{
  it('keeps regular phone browsers in web mode',()=>expect(installedAppMode(false,false)).toBe(false));
  it('recognizes Android and iOS standalone',()=>{expect(installedAppMode(true,false)).toBe(true);expect(installedAppMode(false,true)).toBe(true)});
@@ -8,4 +8,9 @@ describe('installed patient app rules',()=>{
  it('never shows the introduction on desktop',()=>expect(shouldShowWalkthrough(true,false,false,false)).toBe(false));
  it('replaces navigation only for installed patient accounts',()=>{expect(patientShellEnabled(true,'patient')).toBe(true);expect(patientShellEnabled(true,'user')).toBe(true);expect(patientShellEnabled(false,'patient')).toBe(false);for(const role of ['doctor','admin','pharmacy','laboratory','logistics','hospital',undefined])expect(patientShellEnabled(true,role)).toBe(false)});
  it('keeps prescription details under pharmacy',()=>expect(patientTab('/prescriptions/orders/123')).toBe('Pharmacy'));
+});
+
+describe('patient banner limit',()=>{
+ it('shows only the first six slides in configured order',()=>expect(limitPatientBanners([1,2,3,4,5,6,7,8,9,10])).toEqual([1,2,3,4,5,6]));
+ it('keeps fewer slides without adding any',()=>expect(limitPatientBanners([1,2])).toEqual([1,2]));
 });
