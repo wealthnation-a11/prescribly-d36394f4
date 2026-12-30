@@ -120,3 +120,6 @@
 - [ ] Four dead links and appointment email/reminder dates.
 - [ ] Phase 3: ambassador earnings/milestone, abandoned booking and lab ready emails; local wellness and women alerts.
 - [ ] Tests, database safeguards, deployment and browser checks.
+
+## Security fixes waiting for the database (30 Dec)
+- [ ] Apply `supabase/payments_and_approvals_server_only.sql` unchanged (migration tool, source_path), check it as an ordinary signed-in account, then mark the two findings fixed: self-recorded completed consultation payments and self-approved medication requests. Waiting for the paused database to be woken up.
