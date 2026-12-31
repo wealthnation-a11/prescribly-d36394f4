@@ -126,3 +126,13 @@
 - [ ] 29 more selected findings (30 Dec, second request; includes the two above). Waiting for the paused database:
   - Deploy `qa-testing-runner` (code already checks `user_roles`), then mark its finding fixed.
   - Read the live policies and function bodies first, then fix: ai_confidence_logs insert/doctor read, blog_comments (user_id pin, approved flag, published-only read), consultation_sessions completed→cancelled, consultation_messages forged read_at/created_at on insert, call_sessions insert parties, pending_drug_approvals repeat decisions, facilities email column, doctor_availability unavailable slots, call_logs patient financial columns, clarifying_questions read, audit_logs doctor insert, analytics_events admin row read, approved_medications after doctor rejection (remove stale doctor role), steps points, and caller checks or revoked execute on has_role, is_admin(text), enforce_rate_limit, check_rate_limit, doctor_has_active_appointment_with_patient, get_staff_facility_id, get_challenge_leaderboard, check_system_health, check_and_award_step_achievements.
+
+## SOSA, Health Passport and CareTrack (30 Dec)
+- [ ] Phase 0: Shared own-key OpenAI helper, switch all AI provider calls and friendly fallbacks. Key saved; live AI checks wait for Cloud.
+- [ ] Phase 1: Health Passport intro, record assembly, private uploads, scoped/revocable sharing and view logs.
+- [ ] Phase 2: CareTrack intro, prescription-backed setup, dose tracking and existing phone reminders.
+- [ ] Phase 3: SOSA replaces companion/floating chat, text confirmation and previous-doctor suggestion.
+- [ ] Phase 4: Five-language voice notes, transcription, confirmation and spoken/text fallback.
+- [ ] Phase 5: Shared server-awarded points, configurable rewards, trophies and privacy-safe celebration sharing.
+- [ ] Phase 6: Offline regression/browser checks; live migration/deployment/AI/device/full-journey checks blocked by paused Cloud.
+- Exclude doctor-to-lab ordering, wallet and partner navigation redesign. Do not mark unrelated security findings fixed.

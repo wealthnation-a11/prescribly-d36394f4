@@ -1,3 +1,4 @@
+import { openaiResponses, responseEvents, logAIError } from "../_shared/openai.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3.23.8'
@@ -25,44 +26,11 @@ Return ONLY a JSON object (no markdown) with this exact shape:
 }
 If the image is not a medical result, set is_medical_result false and leave arrays empty. Never prescribe medication. Keep explanations short and kind.`
 
-async function callAI(apiKey: string, content: Record<string, unknown>[]) {
-  const res = await fetch('https://ai.gateway.lovable.dev/v1/responses', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Lovable-API-Key': apiKey, 'X-Lovable-AIG-SDK': 'fetch' },
-    body: JSON.stringify({
-      model: 'openai/gpt-6-astra',
-      input: [{ role: 'user', content }],
-      stream: true,
-      store: false,
-      reasoning: { effort: 'low', summary: 'auto' },
-      include: ['reasoning.encrypted_content'],
-    }),
-  })
-  if (!res.ok || !res.body) {
-    const t = await res.text().catch(() => '')
-    throw Object.assign(new Error(t || `AI error ${res.status}`), { status: res.status })
-  }
-  const reader = res.body.getReader()
-  const dec = new TextDecoder()
-  let buf = '', out = ''
-  while (true) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buf += dec.decode(value, { stream: true })
-    const lines = buf.split('\n')
-    buf = lines.pop() ?? ''
-    for (const line of lines) {
-      if (!line.startsWith('data:')) continue
-      const d = line.slice(5).trim()
-      if (!d || d === '[DONE]') continue
-      try {
-        const ev = JSON.parse(d)
-        if (ev.type === 'response.output_text.delta') out += ev.delta ?? ''
-        if (ev.type === 'response.failed' || ev.type === 'error') throw new Error(ev.error?.message || 'AI failed')
-      } catch (e) { if (e instanceof Error && e.message.includes('AI failed')) throw e }
-    }
-  }
-  return out
+async function callAI(content: Record<string, unknown>[]) {
+  const res = await openaiResponses({ input: [{ role: 'user', content }], stream: true });
+  let text = '';
+  for await (const event of responseEvents(res)) if (event.type === 'response.output_text.delta') text += event.delta;
+  return text;
 }
 
 Deno.serve(async (req) => {
@@ -104,11 +72,11 @@ Deno.serve(async (req) => {
 
     let text: string
     try {
-      text = await callAI(Deno.env.get('LOVABLE_API_KEY')!, [{ type: 'input_text', text: PROMPT }, filePart])
+      text = await callAI( [{ type: 'input_text', text: PROMPT }, filePart])
     } catch (e) {
       const s = (e as any).status
-      const msg = s === 402 ? 'AI credits are exhausted. Please try again later.' : s === 429 ? 'Too many requests, please try again in a minute.' : 'Could not analyse this result.'
-      console.error('AI error', e)
+      const msg = s === 402 ? 'Our report helper is busy. Please try again later.' : s === 429 ? 'Too many requests, please try again in a minute.' : 'Could not analyse this result.'
+      logAIError('analyze-medical-scan', e)
       return await fail(msg, s && s < 500 ? s : 500)
     }
 

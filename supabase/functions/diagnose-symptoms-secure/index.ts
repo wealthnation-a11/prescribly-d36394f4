@@ -1,3 +1,4 @@
+import { openaiChat } from "../_shared/openai.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
@@ -168,13 +169,7 @@ Provide response in JSON format:
 Important: If ANY symptoms suggest emergency conditions, include high urgency recommendations.
 `;
 
-    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+    const openaiResponse = await openaiChat({
         model: 'gpt-4',
         messages: [
           {
@@ -188,8 +183,7 @@ Important: If ANY symptoms suggest emergency conditions, include high urgency re
         ],
         temperature: 0.1,
         max_tokens: 1500,
-      }),
-    });
+      });
 
     if (!openaiResponse.ok) {
       console.error('OpenAI API error:', await openaiResponse.text());

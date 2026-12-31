@@ -1,3 +1,4 @@
+import { openaiChat } from "../_shared/openai.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
@@ -366,13 +367,7 @@ IMPORTANT: Assign realistic probability scores based on symptom correlation. Eme
 `;
 
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${openaiApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
+    const response = await openaiChat({
         model: 'gpt-5-2025-08-07',
         messages: [
           {
@@ -385,8 +380,7 @@ IMPORTANT: Assign realistic probability scores based on symptom correlation. Eme
           }
         ],
         max_completion_tokens: 2000,
-      }),
-    });
+      });
 
     if (!response.ok) {
       const errorText = await response.text();

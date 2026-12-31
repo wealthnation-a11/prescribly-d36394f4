@@ -1,3 +1,4 @@
+import { openaiChat, logAIError, aiUnavailableMessage } from "../_shared/openai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.3";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
@@ -40,18 +41,11 @@ serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
-
     const systemPrompt = `You are a friendly health companion. Produce exactly 10 short daily health check-in questions for ${today}.
 Mix categories: mood, sleep, hydration, nutrition, exercise, stress, symptoms, medication, energy, mindfulness.
 Each question must be unique to this date and conversational (under 20 words). Return via the function tool.`;
 
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+    const resp = await openaiChat({
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `Generate today's 10 unique health check-in questions for ${today}.` },
@@ -83,7 +77,6 @@ Each question must be unique to this date and conversational (under 20 words). R
           },
         }],
         tool_choice: { type: "function", function: { name: "return_questions" } },
-      }),
     });
 
     if (!resp.ok) {

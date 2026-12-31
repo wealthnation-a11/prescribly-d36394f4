@@ -1,6 +1,5 @@
 // AI calls for the admin blog writer. No request or auth handling here.
-import { generateImage, streamResponse } from "npm:@lovable.dev/ai-gateway@0.3.0";
-import type {} from "../_shared/ai-gateway/models.d.ts";
+import { openaiResponses, openaiImage, responseEvents } from "../_shared/openai.ts";
 
 export type Stage = "searching" | "writing";
 
@@ -124,10 +123,10 @@ const linkCitations = (html: string) =>
     ` (<a href="${url.replace(/"/g, "%22")}">${label.replace(/[<>&"]/g, "")}</a>)`);
 
 async function runJson<T>(
-  payload: Parameters<typeof streamResponse>[0],
+  payload: Record<string, unknown>,
   onStage: (stage: Stage, chars: number) => void,
 ): Promise<T> {
-  const stream = await streamResponse(payload);
+  const stream = responseEvents(await openaiResponses({ ...payload, stream: true }));
   let text = "";
   let lastReport = 0;
   for await (const event of stream) {
@@ -235,7 +234,7 @@ Starting sources: ${topic.sources.map((s) => `${s.title} (${s.url})`).join("; ")
 }
 
 export async function createImage(prompt: string): Promise<Uint8Array> {
-  const result = await generateImage({
+  const result = await (await openaiImage({
     model: "openai/gpt-image-2.5-sunburst",
     prompt: `Realistic editorial photograph for a health blog. ${prompt}. Natural light, warm and hopeful mood, wide landscape framing. No text, no captions, no logos, no watermarks.`,
     size: "1536x1024",
@@ -243,7 +242,7 @@ export async function createImage(prompt: string): Promise<Uint8Array> {
     output_format: "webp",
     output_compression: 82,
     n: 1,
-  });
+  })).json();
   const image = result.data?.[0];
   if (image?.b64_json) {
     return Uint8Array.from(atob(image.b64_json), (c) => c.charCodeAt(0));

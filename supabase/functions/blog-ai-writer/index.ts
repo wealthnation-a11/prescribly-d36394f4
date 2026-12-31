@@ -3,7 +3,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3.23.8";
-import { GatewayError } from "npm:@lovable.dev/ai-gateway@0.3.0";
+import { logAIError, aiUnavailableMessage } from "../_shared/openai.ts";
 import { createImage, suggestTopics, writeArticle } from "./core.ts";
 
 const Source = z.object({ title: z.string().max(300), url: z.string().url().max(600) });
@@ -28,15 +28,8 @@ const json = (body: unknown, status = 200) =>
   });
 
 function publicMessage(error: unknown): string {
-  if (error instanceof GatewayError) {
-    console.error("blog-ai-writer gateway error", error.code, error.httpStatus ?? "", JSON.stringify(error.ids ?? {}));
-    if (error.code === "payment_required") return "AI credits have run out. Add credits, then try again.";
-    if (error.code === "rate_limited") return "The AI is busy right now. Please wait a minute and try again.";
-    if (error.code === "permission_denied") return "This AI model is not allowed for your workspace.";
-    return "The AI could not finish this request. Please try again.";
-  }
-  console.error("blog-ai-writer error", error instanceof Error ? error.message : "unknown");
-  return "Something went wrong while creating this. Please try again.";
+  logAIError('blog-ai-writer', error);
+  return aiUnavailableMessage;
 }
 
 function cleanSlug(value: string): string {

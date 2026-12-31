@@ -1,3 +1,4 @@
+import { openaiChat, logAIError, aiUnavailableMessage } from "../_shared/openai.ts";
 // Gift — women's health AI assistant (chat + mood reasoner)
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.3";
@@ -74,23 +75,10 @@ serve(async (req) => {
     }
     if (userMessages.length === 0) return json({ error: "Invalid input" }, 400);
 
-    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!LOVABLE_API_KEY) return json({ error: "LOVABLE_API_KEY missing" }, 500);
-
     const stream = false;
-    const r = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: persona },
-          { role: "user", content: ctx },
-          ...userMessages,
-        ],
-        stream,
-      }),
-    });
+    const r = await openaiChat({ messages: [
+      { role: "system", content: persona }, { role: "user", content: ctx }, ...userMessages,
+    ], stream });
 
     if (!r.ok) {
       if (r.status === 429) return json({ error: "Rate limit, try again shortly." }, 429);
@@ -107,8 +95,8 @@ serve(async (req) => {
     const text = data?.choices?.[0]?.message?.content ?? "";
     return json({ text });
   } catch (e) {
-    console.error("gift-assistant error", e);
-    return json({ error: e instanceof Error ? e.message : "Unknown" }, 500);
+    logAIError("gift-assistant", e);
+    return json({ error: aiUnavailableMessage }, 500);
   }
 });
 

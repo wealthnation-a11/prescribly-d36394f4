@@ -1,3 +1,4 @@
+import { openaiChat } from "../_shared/openai.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.1";
@@ -216,10 +217,7 @@ serve(async (req) => {
       diseases: DISEASES.slice(0, 12), // cap for token safety
     };
 
-    const gptReq = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'Authorization': `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
+    const gptReq = await openaiChat({
         model: 'gpt-4o',
         temperature: 0.2,
         response_format: { type: 'json_object' },
@@ -227,8 +225,7 @@ serve(async (req) => {
           { role: 'system', content: 'You are a medical Bayesian assistant. Return strictly valid JSON with priors and P(answer|disease) for the question bank. Keep probabilities between 0.01 and 0.99.' },
           { role: 'user', content: `Evidence: ${JSON.stringify(evidence)}\nReturn JSON with keys: priors (Record<disease, number>), cond_probs (Record<questionId, Record<disease, Record<answer,string>>>>), icd10_map (Record<disease, string>), differential (Array<{name, confidence}>)` }
         ]
-      })
-    });
+      });
 
     if (!gptReq.ok) {
       const errorText = await gptReq.text();
