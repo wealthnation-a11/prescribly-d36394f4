@@ -45,7 +45,7 @@ serve(async (req) => {
 Mix categories: mood, sleep, hydration, nutrition, exercise, stress, symptoms, medication, energy, mindfulness.
 Each question must be unique to this date and conversational (under 20 words). Return via the function tool.`;
 
-    const resp = await openaiChat({
+    const resp = await openaiChat({ model: "gpt-4o-mini",
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `Generate today's 10 unique health check-in questions for ${today}.` },
@@ -99,8 +99,8 @@ Each question must be unique to this date and conversational (under 20 words). R
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    console.error(e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+    logAIError("generate-daily-health-questions", e);
+    return new Response(JSON.stringify({ error: aiUnavailableMessage }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

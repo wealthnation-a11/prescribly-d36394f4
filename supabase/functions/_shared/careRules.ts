@@ -2,10 +2,10 @@ export const LANGUAGE_NAMES = { en:'English', pcm:'Nigerian Pidgin', ha:'Hausa',
 export function dailyDoses(frequency: string): number | null {
  const f=frequency.toLowerCase().trim();
  if (/\b(as needed|prn|when needed|weekly)\b/.test(f)) return null;
- const hours=f.match(/every\s+(\d+)\s*(?:hours?|hrs?)\b/); if(hours) return 24%Number(hours[1])===0 ? 24/Number(hours[1]) : null;
- const map: [RegExp,number][]=[[/\b(once|one time|daily|od)\b/,1],[/\b(twice|two times|bid)\b/,2],[/\b(three times|thrice|tid)\b/,3],[/\b(four times|qid)\b/,4]];
- const count=f.match(/\b([1-4])\s*(?:x|times?)\s*(?:daily|a day|per day)\b/); if(count)return Number(count[1]);
- for(const [pattern,n] of map.reverse()) if(pattern.test(f)) return n;
+ const hours=f.match(/^every\s+(\d+)\s*(?:hours?|hrs?)$/); if(hours) return Number(hours[1])>=6&&24%Number(hours[1])===0 ? 24/Number(hours[1]) : null;
+ const counts:Record<string,number>={'once daily':1,'once a day':1,'once per day':1,'daily':1,'od':1,'once at night':1,'twice daily':2,'twice a day':2,'twice per day':2,'bid':2,'three times daily':3,'three times a day':3,'thrice daily':3,'tid':3,'four times daily':4,'four times a day':4,'qid':4};
+ if(f in counts)return counts[f];
+ const count=f.match(/^([1-4])\s*(?:x|times?)\s*(?:daily|a day|per day)$/); if(count)return Number(count[1]);
  return null;
 }
 export function courseDays(duration: string): number | null {
@@ -14,7 +14,12 @@ export function courseDays(duration: string): number | null {
 }
 export function validateTimes(times:string[],frequency:string) {
  const expected=dailyDoses(frequency);
- return expected!==null&&times.length===expected&&new Set(times).size===times.length&&times.every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t));
+ const valid=expected!==null&&times.length===expected&&new Set(times).size===times.length&&times.every(t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t));
+ if(!valid)return false;
+ const interval=frequency.toLowerCase().match(/^every\s+(\d+)\s*(?:hours?|hrs?)$/);
+ if(!interval)return true;
+ const minutes=times.map(t=>Number(t.slice(0,2))*60+Number(t.slice(3))).sort((a,b)=>a-b);
+ return minutes.every((n,i)=>((minutes[(i+1)%minutes.length]-n+1440)%1440||1440)===Number(interval[1])*60);
 }
 /** Convert an explicitly chosen local clock time, reject DST gaps rather than inventing a time. */
 export function localInstant(day:string,time:string,zone:string):string {

@@ -156,7 +156,6 @@ export async function suggestTopics(
   onStage: (stage: Stage, chars: number) => void,
 ): Promise<TopicIdea[]> {
   const result = await runJson<{ topics: TopicIdea[] }>({
-    model: "openai/gpt-6-astra",
     instructions: `You are the health editor for the PrescriblyCare blog. ${BRAND}
 Today is ${today}. Search the web for what people in Nigeria and Africa are reading, asking and worrying about in health right now: news, outbreaks, seasonal illness, new guidance, and popular search questions.
 Propose exactly 3 different blog post ideas that could spread widely on WhatsApp, Facebook and X and also rank on Google. Each idea needs a real reason to publish it now.
@@ -183,7 +182,6 @@ export async function writeArticle(
   onStage: (stage: Stage, chars: number) => void,
 ): Promise<ArticleDraft> {
   const draft = await runJson<ArticleDraft>({
-    model: "openai/gpt-6-astra",
     instructions: `You are the senior health writer for the PrescriblyCare blog. ${BRAND}
 Today is ${today}. Write one long, complete blog post of 1,600 to 2,200 words on the topic you are given. Search the web first to confirm the facts, then write.
 ${STYLE}
@@ -235,7 +233,6 @@ Starting sources: ${topic.sources.map((s) => `${s.title} (${s.url})`).join("; ")
 
 export async function createImage(prompt: string): Promise<Uint8Array> {
   const result = await (await openaiImage({
-    model: "openai/gpt-image-2.5-sunburst",
     prompt: `Realistic editorial photograph for a health blog. ${prompt}. Natural light, warm and hopeful mood, wide landscape framing. No text, no captions, no logos, no watermarks.`,
     size: "1536x1024",
     quality: "medium",

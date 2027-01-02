@@ -52,6 +52,9 @@ const DoctorConsultations = lazy(() => import("./pages/doctor/DoctorConsultation
 const DoctorHomeVisits = lazy(() => import("./pages/doctor/DoctorHomeVisits"));
 const PatientDetails = lazy(() => import("./pages/doctor/PatientDetails"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const HealthPassport = lazy(() => import("./pages/HealthPassport"));
+const CareTrack = lazy(() => import("./pages/CareTrack"));
+const Sosa = lazy(() => import("./pages/Sosa"));
 const PatientMe = lazy(() => import("./pages/PatientMe"));
 const PatientServices = lazy(() => import("./pages/PatientServices"));
 const UserDashboard = lazy(() => import("./pages/UserDashboard"));
@@ -258,7 +261,10 @@ const App = () => (
 
                     {/* Patient Routes */}
                     <Route path="/user-dashboard" element={<PatientRoute><UserDashboard /></PatientRoute>} />
-                    <Route path="/ai-health-companion" element={<PatientRoute><AIHealthCompanion /></PatientRoute>} />
+                    <Route path="/ai-health-companion" element={<Navigate to="/sosa" replace />} />
+                    <Route path="/sosa" element={<PatientRoute><Sosa /></PatientRoute>} />
+                    <Route path="/health-passport" element={<PatientRoute><HealthPassport /></PatientRoute>} />
+                    <Route path="/caretrack" element={<PatientRoute><CareTrack /></PatientRoute>} />
                     <Route path="/health-diagnostic" element={<PatientRoute><HealthDiagnostic /></PatientRoute>} />
                     <Route path="/health-challenges" element={<PatientRoute><HealthChallenges /></PatientRoute>} />
                     <Route path="/scan-results" element={<ProtectedRoute><ScanResults /></ProtectedRoute>} />

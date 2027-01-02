@@ -341,7 +341,7 @@ export default function ConsultationFlow() {
         };
       });
     setDoctorList(list);
-    setDoctor((current) => list.find((d) => d.user_id === current?.user_id) ?? list[0] ?? NEXT_AVAILABLE);
+    setDoctor((current) => list.find((d) => d.user_id === (current?.user_id || params.get("doctor"))) ?? list[0] ?? NEXT_AVAILABLE);
     setMatching(false);
   };
 

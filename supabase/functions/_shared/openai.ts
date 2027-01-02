@@ -28,7 +28,7 @@ export async function openaiRequest(path: string, body: Record<string, unknown> 
   }
   return response;
 }
-export const openaiChat = (body: Record<string, unknown>) => openaiRequest('chat/completions', { ...body, model: OPENAI_MODELS.chat, store: false });
+export const openaiChat = (body: Record<string, unknown>) => openaiRequest('chat/completions', { model: OPENAI_MODELS.chat, ...body, store: false });
 export const openaiResponses = (body: Record<string, unknown>) => openaiRequest('responses', { ...body, model: OPENAI_MODELS.vision, store: false });
 export const openaiImage = (body: Record<string, unknown>) => openaiRequest('images/generations', { ...body, model: OPENAI_MODELS.image });
 export const aiUnavailableMessage = 'Our health helper is busy right now. Please try again shortly, or book a doctor.';

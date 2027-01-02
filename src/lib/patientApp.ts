@@ -6,7 +6,7 @@ export function safeBannerDestination(value: string) {
 export function patientTab(path: string) {
   if (path.startsWith('/consultation') || path.startsWith('/book-appointment') || path==='/chat') return 'Consult';
   if (path.startsWith('/my-prescriptions') || path.startsWith('/prescriptions') || path==='/prescription') return 'Pharmacy';
-  return path==='/user-dashboard' ? 'Home' : 'Me';
+  return ['/user-dashboard','/sosa','/health-passport','/caretrack'].includes(path) ? 'Home' : 'Me';
 }
 
 export function patientShellEnabled(installed: boolean, role?: string) { return installed && ['patient','user'].includes(role || ''); }
