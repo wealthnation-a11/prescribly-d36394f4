@@ -23,6 +23,7 @@ import PrescriptionComposer from "@/components/consultation/PrescriptionComposer
 import { StepTracker } from "@/components/consultation/StepTracker";
 import { CT, mmss, CONSULTATION_MINUTES } from "@/components/consultation/consultationTheme";
 import { useConsultationCall } from "@/hooks/useConsultationCall";
+import ContinueWithDoctor from "@/components/care/ContinueWithDoctor";
 
 interface SessionRow {
   id: string;
@@ -337,12 +338,15 @@ export default function LiveConsultation() {
           >
             <FileText className="w-4 h-4 mr-2" /> View prescription
           </Button>
+          {isPatient && session?.doctor_id ? (
+            <ContinueWithDoctor lastDoctorId={session.doctor_id} lastDoctorName={doctorName} />
+          ) : null}
           <Button
             variant="outline"
             className="w-full h-12 rounded-xl mt-3"
             onClick={() => navigate("/consultation")}
           >
-            Book a follow-up consultation
+            {isPatient ? "Choose a different doctor" : "Book a follow-up consultation"}
           </Button>
           <button
             className="w-full py-3 text-sm font-medium"

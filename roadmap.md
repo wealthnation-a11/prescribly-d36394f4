@@ -139,3 +139,16 @@
 - [ ] Verify real accounts/ownership/revocation/payment continuity, every AI feature with the saved key, every launch language, actual inbox/device notifications and full patient journey. Waits for Cloud and physical device access. Native sync remains a release step.
 - [ ] Previously selected 25 security issues remain open; inspect live rules and apply only their requested fixes after Cloud resumes.
 - Exclude doctor-to-lab ordering, wallet and partner navigation redesign. No live data, auth settings, email templates or finding statuses changed in this request.
+
+## Upgrades and consultation fixes (2 Jan)
+- [x] Book for later: date and time taps now register and Continue unlocks. Checked in the running app with a simulated patient.
+- [x] Waiting room: calm music starts by itself from the app's own sound (the old outside music link was refused), with a tap-to-play fallback. Checked in the running app.
+- [x] Session ended: "Continue with your last doctor" books the same doctor, or lists every past doctor when there are several. Checked with one and two past doctors.
+- [x] Meditation: eight embedded YouTube sessions of 20 to 30 minutes; minutes count only while the video plays. List and player checked; YouTube refused to play for the test machine, so real playback and the timer are not yet confirmed on a phone.
+- [x] Upgrade 1, AI quality: shared plain-language and emergency rules for SOSA, GIFT and the lab scanner; one automatic retry with a working model when the configured model is missing. Not live until deployed.
+- [x] Upgrade 2, SOSA: remembered-language notice, saved confirmation, unclear-recording prompt with record again, read-aloud switch with written fallback.
+- [x] Upgrade 3, Health Passport: live sharing countdown, revoke confirmation, record search and Documents tab. Checked with simulated data.
+- [x] Upgrade 4, CareTrack: on time, late, snoozed, missed and skipped shown separately for patient and doctor; overlap and same-medicine warning before a course starts. Patient side checked with simulated data; the doctor's counts need the database (`doctor_caretrack_summary` is in the staged SQL).
+- [ ] Once Cloud wakes: deploy the changed functions (`gift-assistant`, `analyze-medical-scan`, `ai-chatbot`, `sosa-voice` and the others in .lovable/care-deployment.md), apply the staged SQL, then confirm every OpenAI model with the owner's key, a real voice note, the doctor's dose counts and a long YouTube session on a phone.
+- [ ] Remove duplicate older diagnosis flows only after the live diagnosis check passes.
+

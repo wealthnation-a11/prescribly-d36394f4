@@ -239,3 +239,24 @@ BEGIN
  IF streak>=cfg.long_streak_days THEN v_key:='streak:'||cfg.long_streak_days;v_label:=cfg.long_streak_days||'-day trophy';PERFORM public.award_caretrack_reward(u,v_key,0);IF NOT EXISTS(SELECT 1 FROM public.user_achievements WHERE user_id=u AND badge_type='caretrack:'||v_key) THEN INSERT INTO public.user_achievements(user_id,badge_type,badge_name,badge_description) VALUES(u,'caretrack:'||v_key,v_label,'Consistent on-time prescribed doses');END IF;END IF;
 END $$;
 REVOKE ALL ON FUNCTION public.refresh_caretrack_badges() FROM PUBLIC,anon;GRANT EXECUTE ON FUNCTION public.refresh_caretrack_badges() TO authenticated,service_role;
+
+-- Doctor follow-up: per-course counts of doses taken on time, late, snoozed, missed and skipped.
+-- Only the approved doctor who prescribed a course sees it; no dose times or notes are returned.
+CREATE OR REPLACE FUNCTION public.doctor_caretrack_summary(p_patient uuid)
+RETURNS TABLE(plan_id uuid,on_time bigint,late bigint,snoozed bigint,missed bigint,skipped bigint,upcoming bigint)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path=public AS $$
+ SELECT p.id,
+  count(*) FILTER (WHERE d.status='taken_on_time'),
+  count(*) FILTER (WHERE d.status='taken_late'),
+  count(*) FILTER (WHERE d.status='pending' AND d.scheduled_at<=now() AND d.snoozed_until>now()),
+  count(*) FILTER (WHERE d.status='pending' AND d.scheduled_at+make_interval(mins=>cfg.on_time_minutes)<now() AND (d.snoozed_until IS NULL OR d.snoozed_until<=now())),
+  count(*) FILTER (WHERE d.status='skipped'),
+  count(*) FILTER (WHERE d.status='pending' AND d.scheduled_at>now())
+ FROM public.caretrack_plans p
+ CROSS JOIN public.caretrack_reward_settings cfg
+ LEFT JOIN public.caretrack_doses d ON d.plan_id=p.id
+ WHERE p.user_id=p_patient AND p.doctor_id=auth.uid() AND public.is_approved_doctor(auth.uid())
+ GROUP BY p.id
+$$;
+REVOKE ALL ON FUNCTION public.doctor_caretrack_summary(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.doctor_caretrack_summary(uuid) TO authenticated,service_role;

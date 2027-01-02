@@ -1,4 +1,4 @@
-import { openaiResponses, responseEvents, logAIError } from "../_shared/openai.ts";
+import { openaiResponses, responseEvents, logAIError, AI_CARE_RULES } from "../_shared/openai.ts";
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'npm:zod@3.23.8'
@@ -24,7 +24,10 @@ Return ONLY a JSON object (no markdown) with this exact shape:
  "questions_for_doctor": [string],
  "lifestyle_tips": [string]
 }
-If the image is not a medical result, set is_medical_result false and leave arrays empty. Never prescribe medication. Keep explanations short and kind.`
+If the image is not a medical result, set is_medical_result false and leave arrays empty. Never prescribe medication. Keep explanations short and kind.
+For every finding outside its reference range, say in everyday words what that usually means and whether it is slightly or clearly outside. Copy values and ranges exactly as printed; if one cannot be read, write "not readable" instead of guessing.
+Always give 3 to 5 questions_for_doctor that fit these exact results. If any value suggests an emergency, make the first next_steps item urgent care.
+${AI_CARE_RULES}`
 
 async function callAI(content: Record<string, unknown>[]) {
   const res = await openaiResponses({ input: [{ role: 'user', content }], stream: true });

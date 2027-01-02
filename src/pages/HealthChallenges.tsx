@@ -7,6 +7,7 @@ import { useNavigate } from "react-router-dom";
 import { Moon, Droplets, Footprints, Pill, Brain, Pencil, Play, Plus, Flame, ChevronLeft, Check, Loader2, Square, Activity } from "lucide-react";
 import MotionSensor from "@/components/MotionSensor";
 import MeditationPlayer, { type MeditationSession } from "@/components/wellness/MeditationPlayer";
+import { LONG_MEDITATIONS } from "@/lib/meditationSessions";
 import { PhoneAlertsBanner } from "@/components/PhoneAlertsBanner";
 import { queuePhoneReminders, queueWaterReminders } from "@/lib/pushAlerts";
 import { usePageSEO } from "@/hooks/usePageSEO";
@@ -1177,6 +1178,29 @@ const MeditationSection: React.FC<{ userId: string; onChange: () => void }> = ({
     { title: "Anxiety Relief",  minutes: 8,  category: "Anxiety",   color: "#1D9E75", trackId: "zen-bells" },
   ];
 
+  const longColors = { Calm: "#1D9E75", Sleep: "#534AB7", Guided: "#7F77DD" } as const;
+  const longSessions = (
+    <section aria-label="Long sessions" className="space-y-3">
+      <div>
+        <div className="text-white text-[15px] font-medium">Long sessions, 20 to 30 minutes</div>
+        <div className="text-[12px] mt-0.5" style={{ color: MUTED }}>Full calming music and guided rest, played from YouTube.</div>
+      </div>
+      {LONG_MEDITATIONS.map(m => (
+        <Surface key={m.id} className="p-4 flex items-center gap-4" style={{ borderLeft: `3px solid ${longColors[m.category]}` }}>
+          <div className="flex-1 min-w-0">
+            <div className="text-white text-[15px] font-medium">{m.title}</div>
+            <div className="text-[12px] mt-0.5" style={{ color: MUTED }}>{m.minutes} min · {m.category} · {m.credit}</div>
+          </div>
+          <button type="button" aria-label={`Play ${m.title}`} disabled={logging}
+            onClick={() => setActive({ title: m.title, minutes: m.minutes, category: m.category, color: longColors[m.category], trackId: "", youtubeId: m.youtubeId, credit: m.credit })}
+            className="w-10 h-10 rounded-full flex items-center justify-center disabled:opacity-60" style={{ background: `${longColors[m.category]}22`, color: longColors[m.category] }}>
+            <Play className="w-4 h-4 ml-0.5" fill="currentColor" />
+          </button>
+        </Surface>
+      ))}
+    </section>
+  );
+
   const player = active && (
     <MeditationPlayer session={active}
       onFinish={({ startedAt, minutes }) => { void saveSitting(active, startedAt, minutes); }}
@@ -1194,6 +1218,7 @@ const MeditationSection: React.FC<{ userId: string; onChange: () => void }> = ({
           subtitle="Complete your first session to build a streak and track minutes meditated."
           ctaLabel={logging ? "Saving…" : "Start a 5-min session"}
           onCta={() => setActive(featured)} loading={logging} />
+        <div className="mt-6">{longSessions}</div>
       </>
     );
   }
@@ -1234,6 +1259,8 @@ const MeditationSection: React.FC<{ userId: string; onChange: () => void }> = ({
           </Surface>
         ))}
       </div>
+
+      {longSessions}
 
       <div className="text-center text-[13px]" style={{ color: MUTED }}>
         {stats.sessions} session{stats.sessions === 1 ? "" : "s"} · {stats.minutes} mins meditated

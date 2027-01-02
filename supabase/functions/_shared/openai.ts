@@ -1,4 +1,6 @@
 /** Owner-funded OpenAI only. Never forward credentials or health payloads into logs. */
+import { fallbackModel } from './aiRules.ts';
+export { AI_CARE_RULES } from './aiRules.ts';
 export const OPENAI_MODELS = {
   chat: Deno.env.get('OPENAI_CHAT_MODEL') || 'gpt-6.2-sol',
   vision: Deno.env.get('OPENAI_VISION_MODEL') || 'gpt-6.2-sol',
@@ -10,7 +12,7 @@ export const OPENAI_MODELS = {
 export class OpenAIError extends Error {
   constructor(public status: number, public code: string) { super('OpenAI unavailable'); }
 }
-export async function openaiRequest(path: string, body: Record<string, unknown> | FormData): Promise<Response> {
+export async function openaiRequest(path: string, body: Record<string, unknown> | FormData, retried = false): Promise<Response> {
   const key = Deno.env.get('OPENAI_API_KEY');
   if (!key) throw new OpenAIError(503, 'key_missing');
   if (!['chat/completions','responses','audio/transcriptions','audio/speech','images/generations'].includes(path)) throw new OpenAIError(400,'invalid_endpoint');
@@ -24,6 +26,12 @@ export async function openaiRequest(path: string, body: Record<string, unknown> 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     const code = typeof error?.error?.code === 'string' ? error.error.code : 'provider_error';
+    // A configured model the account cannot use must not take a feature down: retry once with a known model.
+    const retryModel = !retried && !(body instanceof FormData) ? fallbackModel(body.model, code, path) : null;
+    if (retryModel) {
+      console.error('AI model unavailable, using fallback', path);
+      return openaiRequest(path, { ...(body as Record<string, unknown>), model: retryModel }, true);
+    }
     // Only an allowlisted code is retained. Never error messages/request bodies.
     throw new OpenAIError(response.status, ['insufficient_quota','rate_limit_exceeded','model_not_found','invalid_api_key'].includes(code) ? code : 'provider_error');
   }

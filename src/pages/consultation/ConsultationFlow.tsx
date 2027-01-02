@@ -1,5 +1,5 @@
 import { Logo } from "@/components/Logo";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -31,10 +31,10 @@ import { StepTracker, type ConsultationStepKey } from "@/components/consultation
 import {
   CT,
   CONSULTATION_FEE,
-  DEFAULT_WAITING_AUDIO_URL,
   formatNaira,
 } from "@/components/consultation/consultationTheme";
 import { useConsultationPayment } from "@/hooks/useConsultationPayment";
+import { isCalmingAudible, playCalmingTrack, setCalmingPaused } from "@/lib/wellnessAlarm";
 
 const DURATIONS = ["Today", "1-3 days", "1 week", "More than a week"];
 const OTHER_SYMPTOMS = [
@@ -170,7 +170,8 @@ export default function ConsultationFlow() {
   const [musicOn, setMusicOn] = useState(true);
   const [scheduleDate, setScheduleDate] = useState<string>(SCHEDULE_DAYS[0].value);
   const [scheduleTime, setScheduleTime] = useState<string>("");
-  const audioRef = useRef<HTMLAudioElement>(null);
+  // True while the phone is holding the calm music back until the patient taps.
+  const [musicBlocked, setMusicBlocked] = useState(false);
 
   const isFree =
     !!userProfile?.is_legacy &&
@@ -268,12 +269,22 @@ export default function ConsultationFlow() {
   useEffect(() => {
     if (step !== "waiting") return;
     const i = setInterval(() => setWaitSeconds((s) => s + 1), 1000);
-    audioRef.current?.play().catch(() => undefined);
-    return () => {
-      clearInterval(i);
-      audioRef.current?.pause();
-    };
+    return () => clearInterval(i);
   }, [step]);
+
+  // Calm music starts by itself in the waiting room, from the app's own sound
+  // so it never depends on an outside link. Phones that hold sound back until
+  // a tap get a clear "tap to play" button instead of silence.
+  useEffect(() => {
+    if (step !== "waiting" || !musicOn) return;
+    void setCalmingPaused(false);
+    const sound = playCalmingTrack("forest-pad");
+    const check = window.setTimeout(() => setMusicBlocked(!isCalmingAudible()), 700);
+    return () => {
+      window.clearTimeout(check);
+      sound?.stop();
+    };
+  }, [step, musicOn]);
 
   // Doctor accepts -> go live
   useEffect(() => {
@@ -407,6 +418,8 @@ export default function ConsultationFlow() {
   };
 
   const enterWaiting = async () => {
+    // Unlock sound inside this tap so the calm music can start on its own.
+    void setCalmingPaused(false);
     if (sessionId) {
       await supabase
         .from("consultation_sessions")
@@ -1111,21 +1124,22 @@ export default function ConsultationFlow() {
             </div>
 
             <button
+              type="button"
+              aria-pressed={musicOn && !musicBlocked}
               onClick={() => {
-                setMusicOn((v) => {
-                  const next = !v;
-                  if (next) audioRef.current?.play().catch(() => undefined);
-                  else audioRef.current?.pause();
-                  return next;
-                });
+                if (musicOn && musicBlocked) {
+                  void setCalmingPaused(false);
+                  setMusicBlocked(false);
+                  return;
+                }
+                setMusicBlocked(false);
+                setMusicOn((v) => !v);
               }}
               className="mt-8 flex items-center gap-2 text-white/70 text-sm"
             >
-              {musicOn ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-              Calm background music
+              {musicOn && !musicBlocked ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              {!musicOn ? "Calm music is off, tap to play" : musicBlocked ? "Tap to play calm music" : "Calm music is playing"}
             </button>
-
-            <audio ref={audioRef} src={DEFAULT_WAITING_AUDIO_URL} loop />
 
             <div className="mt-8 w-full max-w-xs space-y-2">
               <Button
@@ -1174,8 +1188,13 @@ export default function ConsultationFlow() {
     payMethod,
     waitSeconds,
     musicOn,
+    musicBlocked,
     payLoading,
     sessionId,
+    // The date and time pickers redraw as soon as a slot is tapped.
+    scheduleDate,
+    scheduleTime,
+    doctorList,
   ]);
 
   return (

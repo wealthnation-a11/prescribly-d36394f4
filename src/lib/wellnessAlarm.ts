@@ -106,6 +106,9 @@ export const setCalmingPaused = async (paused: boolean) => {
   try { if (paused) await ctx.suspend(); else await ctx.resume(); } catch {}
 };
 
+/** True when the phone is letting sound play; false while it still waits for a tap. */
+export const isCalmingAudible = () => !!_ctx && _ctx.state === "running";
+
 export type CalmingTrack = {
   id: string;
   name: string;

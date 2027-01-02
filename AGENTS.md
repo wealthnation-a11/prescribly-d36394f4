@@ -40,3 +40,4 @@
 - Symptom and diagnosis edge functions verify a signed-in caller before any privileged read; internal calls pass the service credential. Why: the medical catalogue is not public.
 - Phone alerts are `scheduled_push` rows sent only by the scheduler-called `push-dispatch`; queue them via `src/lib/pushAlerts.ts`, and notifications, broadcasts and appointments via `queue_push_for_*` triggers. Why: alerts arrive with the app closed, only to their owner.
 - Steps are counted by `src/lib/stepDetector.ts`; `MeditationPlayer` saves real minutes sat. Why: in-hand walking counts, unsat minutes do not.
+- Patient-facing AI prompts include `AI_CARE_RULES` and model calls go through `_shared/openai.ts`, which retries a missing model once (`_shared/aiRules.ts`); in-app audio is generated or embedded, never hotlinked files. Why: one safety voice, and outside links get refused.

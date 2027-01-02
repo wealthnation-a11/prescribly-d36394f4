@@ -3,6 +3,7 @@ import { Pause, Play, Square, Volume2, X } from "lucide-react";
 import {
   CALMING_TRACKS, getCalmingVolume, playCalmingTrack, setCalmingPaused, setCalmingVolume,
 } from "@/lib/wellnessAlarm";
+import { youtubeEmbedUrl, youtubePlayerState } from "@/lib/meditationSessions";
 
 export interface MeditationSession {
   title: string;
@@ -10,6 +11,9 @@ export interface MeditationSession {
   category: string;
   color: string;
   trackId: string;
+  /** Long sessions play an embedded YouTube video instead of a built-in sound. */
+  youtubeId?: string;
+  credit?: string;
 }
 
 interface Props {
@@ -34,13 +38,35 @@ export default function MeditationPlayer({ session, onFinish, onClose }: Props) 
   const elapsedRef = useRef(0);
   const lastTick = useRef<number | null>(null);
   const finished = useRef(false);
+  const video = !!session.youtubeId;
+  const frame = useRef<HTMLIFrameElement>(null);
+  // For a video session, time counts only while YouTube says the video is playing.
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const counting = video ? videoPlaying : playing;
+  const tell = (func: string, args: unknown[] = []) =>
+    frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+
+  useEffect(() => {
+    if (!video) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return;
+      const state = youtubePlayerState(e.data);
+      if (state === null) return;
+      setVideoPlaying(state === 1);
+      if (state === 0) finish(true);
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video]);
 
   // The sound starts as this screen opens, which happens inside the tap on Play.
   useEffect(() => {
+    if (video) return;
     void setCalmingPaused(false);
     handle.current = playCalmingTrack(trackId);
     return () => { handle.current?.stop(); handle.current = null; };
-  }, [trackId]);
+  }, [trackId, video]);
 
   // Leaving the screen always lets other sounds (alarms) play again.
   useEffect(() => () => { void setCalmingPaused(false); }, []);
@@ -54,7 +80,7 @@ export default function MeditationPlayer({ session, onFinish, onClose }: Props) 
   };
 
   useEffect(() => {
-    if (!playing) { lastTick.current = null; return; }
+    if (!counting) { lastTick.current = null; return; }
     const id = window.setInterval(() => {
       const now = Date.now();
       if (lastTick.current !== null) elapsedRef.current += (now - lastTick.current) / 1000;
@@ -65,15 +91,19 @@ export default function MeditationPlayer({ session, onFinish, onClose }: Props) 
     lastTick.current = Date.now();
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, total]);
+  }, [counting, total]);
 
   const toggle = async () => {
+    if (video) { tell(videoPlaying ? "pauseVideo" : "playVideo"); return; }
     const next = !playing;
     await setCalmingPaused(!next);
     setPlaying(next);
   };
 
-  const changeVolume = (v: number) => { setVolume(v); setCalmingVolume(v / 100); };
+  const changeVolume = (v: number) => {
+    setVolume(v);
+    if (video) tell("setVolume", [v]); else setCalmingVolume(v / 100);
+  };
 
   const remaining = Math.max(0, total - elapsed);
   const pct = Math.min(100, (elapsed / total) * 100);
@@ -100,6 +130,19 @@ export default function MeditationPlayer({ session, onFinish, onClose }: Props) 
           </div>
         </div>
 
+        {video && (
+          <div className="mt-5 w-full overflow-hidden rounded-2xl" style={{ aspectRatio: "16 / 9", background: "#000" }}>
+            <iframe ref={frame} title={`${session.title} video`} className="h-full w-full" style={{ border: 0 }}
+              src={youtubeEmbedUrl(session.youtubeId!, window.location.origin)}
+              allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen
+              onLoad={() => {
+                // Ask YouTube to report play and pause, so only real listening time is saved.
+                frame.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*");
+                tell("addEventListener", ["onStateChange"]);
+              }} />
+          </div>
+        )}
+
         <div className="relative mt-8" style={{ width: size, height: size }}>
           <svg width={size} height={size} style={{ transform: "rotate(-90deg)" }}>
             <circle cx={size / 2} cy={size / 2} r={r} stroke="rgba(255,255,255,0.1)" strokeWidth={stroke} fill="none" />
@@ -110,15 +153,15 @@ export default function MeditationPlayer({ session, onFinish, onClose }: Props) 
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <div aria-live="off" data-testid="meditation-remaining" style={{ fontSize: 44, fontWeight: 300, lineHeight: 1 }}>{fmt(remaining)}</div>
             <div className="text-[12px] uppercase tracking-[0.2em] mt-2" style={{ color: "rgba(255,255,255,0.6)" }}>
-              {!playing ? "Paused" : breathing ? cue : "Remaining"}
+              {video ? (videoPlaying ? "Remaining" : elapsed > 0 ? "Paused" : "Tap play on the video") : !playing ? "Paused" : breathing ? cue : "Remaining"}
             </div>
           </div>
         </div>
 
         <div className="mt-8 flex items-center gap-5">
-          <button type="button" onClick={toggle} aria-label={playing ? "Pause" : "Resume"}
+          <button type="button" onClick={toggle} aria-label={counting ? "Pause" : "Resume"}
             className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: "white", color: "#080C12" }}>
-            {playing ? <Pause className="w-6 h-6" fill="currentColor" /> : <Play className="w-6 h-6 ml-0.5" fill="currentColor" />}
+            {counting ? <Pause className="w-6 h-6" fill="currentColor" /> : <Play className="w-6 h-6 ml-0.5" fill="currentColor" />}
           </button>
           <button type="button" onClick={() => finish(false)} aria-label="End session"
             className="h-12 px-5 rounded-full flex items-center gap-2 text-[14px]"
@@ -134,23 +177,29 @@ export default function MeditationPlayer({ session, onFinish, onClose }: Props) 
             className="flex-1" style={{ accentColor: session.color }} />
         </label>
 
-        <div className="mt-6 w-full">
-          <div className="text-[11px] uppercase tracking-[0.2em] mb-2" style={{ color: "rgba(255,255,255,0.55)" }}>Sound</div>
-          <div className="flex flex-wrap gap-2">
-            {CALMING_TRACKS.map((t) => (
-              <button key={t.id} type="button" onClick={() => setTrackId(t.id)} aria-pressed={trackId === t.id}
-                className="h-9 px-3.5 rounded-full text-[12px]"
-                style={trackId === t.id
-                  ? { background: session.color, color: "#fff" }
-                  : { color: "rgba(255,255,255,0.7)", background: "rgba(255,255,255,0.05)", border: "0.5px solid rgba(255,255,255,0.12)" }}>
-                {t.name}
-              </button>
-            ))}
-          </div>
-          <p className="mt-4 text-[12px]" style={{ color: "rgba(255,255,255,0.5)" }}>
-            No sound? Turn up your phone's media volume and check it is not on silent.
+        {video ? (
+          <p className="mt-6 w-full text-[12px]" style={{ color: "rgba(255,255,255,0.5)" }}>
+            Music by {session.credit} on YouTube. Your minutes are saved only while the video plays, so keep this screen open.
           </p>
-        </div>
+        ) : (
+          <div className="mt-6 w-full">
+            <div className="text-[11px] uppercase tracking-[0.2em] mb-2" style={{ color: "rgba(255,255,255,0.55)" }}>Sound</div>
+            <div className="flex flex-wrap gap-2">
+              {CALMING_TRACKS.map((t) => (
+                <button key={t.id} type="button" onClick={() => setTrackId(t.id)} aria-pressed={trackId === t.id}
+                  className="h-9 px-3.5 rounded-full text-[12px]"
+                  style={trackId === t.id
+                    ? { background: session.color, color: "#fff" }
+                    : { color: "rgba(255,255,255,0.7)", background: "rgba(255,255,255,0.05)", border: "0.5px solid rgba(255,255,255,0.12)" }}>
+                  {t.name}
+                </button>
+              ))}
+            </div>
+            <p className="mt-4 text-[12px]" style={{ color: "rgba(255,255,255,0.5)" }}>
+              No sound? Turn up your phone's media volume and check it is not on silent.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );

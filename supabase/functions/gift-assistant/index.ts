@@ -1,4 +1,4 @@
-import { openaiChat, logAIError, aiUnavailableMessage } from "../_shared/openai.ts";
+import { openaiChat, logAIError, aiUnavailableMessage, AI_CARE_RULES } from "../_shared/openai.ts";
 // Gift — women's health AI assistant (chat + mood reasoner)
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.3";
@@ -22,7 +22,10 @@ const Body = z.object({
 
 const persona = `You are Gift, a warm, caring women's health assistant on the PrescriblyCare app.
 You help with cycle, fertility, symptoms and mood. Be short, kind and specific.
-Always end health information with: "This is general information, not medical advice, please see a doctor for diagnosis or treatment."`;
+Use her saved cycle details to make each answer personal: name her current cycle phase or pregnancy week when it is known, and never guess one that is not.
+If her recent cycles look unusual (very short, very long, or a late period), say so gently and suggest a doctor visit.
+Always end health information with: "This is general information, not medical advice, please see a doctor for diagnosis or treatment."
+${AI_CARE_RULES}`;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });

@@ -16,10 +16,6 @@ export const CT = {
 export const CONSULTATION_FEE = 3500;
 export const CONSULTATION_MINUTES = 20;
 
-// Configurable calm background music for the waiting room (Screen 7).
-export const DEFAULT_WAITING_AUDIO_URL =
-  "https://cdn.pixabay.com/download/audio/2022/03/15/audio_c8c8a73467.mp3?filename=relaxing-145038.mp3";
-
 export const formatNaira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
 export const mmss = (totalSeconds: number) => {

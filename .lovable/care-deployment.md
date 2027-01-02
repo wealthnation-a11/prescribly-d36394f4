@@ -13,3 +13,6 @@ This is prepared code, not a live deployment. Confirm Cloud is healthy before an
 9. Run current regression tests and compilation after live schema adjustments, then sync native projects before a native release.
 
 Offline verification so far: 111 regression tests, six simulated-account browser checks, server TypeScript syntax parsing and successful app compilation. These do not establish live SQL execution, OpenAI model availability, real language quality, email delivery or physical-device notifications.
+
+Added 2 Jan: the staged SQL now ends with `doctor_caretrack_summary` (dose counts for the prescribing doctor only); exercise it as the prescribing doctor, another doctor and the patient. `_shared/aiRules.ts` holds the shared patient-safety prompt and the one-time model fallback (`gpt-4o`) used when a configured model returns model_not_found; confirm each configured model with the owner's key and check the function logs for "AI model unavailable, using fallback". Play one long YouTube meditation on a real phone and confirm the saved minutes match the time played.
+
