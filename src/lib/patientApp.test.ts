@@ -14,3 +14,5 @@ describe('patient banner limit',()=>{
  it('shows only the first six slides in configured order',()=>expect(limitPatientBanners([1,2,3,4,5,6,7,8,9,10])).toEqual([1,2,3,4,5,6]));
  it('keeps fewer slides without adding any',()=>expect(limitPatientBanners([1,2])).toEqual([1,2]));
 });
+
+describe('new patient tools',()=>{it('keeps SOSA, Passport and CareTrack under Home without new tabs',()=>{for(const path of ['/sosa','/health-passport','/caretrack'])expect(patientTab(path)).toBe('Home');});});

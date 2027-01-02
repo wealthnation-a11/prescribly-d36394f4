@@ -4,6 +4,7 @@ export const OPENAI_MODELS = {
   vision: Deno.env.get('OPENAI_VISION_MODEL') || 'gpt-6.2-sol',
   transcription: Deno.env.get('OPENAI_TRANSCRIBE_MODEL') || 'gpt-4o-mini-transcribe',
   speech: Deno.env.get('OPENAI_SPEECH_MODEL') || 'gpt-4o-mini-tts',
+  existing: { diagnosis:'gpt-4o', enhanced:'gpt-4o-mini', companion:'gpt-4o-mini', secureDiagnosis:'gpt-4o-mini', validatedDiagnosis:'gpt-5-2025-08-07', dailyQuestions:'gpt-4o-mini' },
   image: Deno.env.get('OPENAI_IMAGE_MODEL') || 'gpt-image-1.5',
 };
 export class OpenAIError extends Error {
@@ -39,7 +40,7 @@ export function logAIError(feature: string, error: unknown) {
 export async function* responseEvents(response: Response): AsyncGenerator<any> {
   if (!response.body) throw new OpenAIError(503, 'empty_response');
   const reader = response.body.getReader(), decoder = new TextDecoder();
-  let buffer = '';
+  let buffer = ''; let completed = false;
   try {
     while (true) {
       const { done, value } = await reader.read();
@@ -51,9 +52,11 @@ export async function* responseEvents(response: Response): AsyncGenerator<any> {
         let event: any;
         try { event = JSON.parse(line.slice(5).trim()); } catch { continue; }
         if (event.type === 'error' || event.type === 'response.failed' || event.type === 'response.incomplete') throw new OpenAIError(503, 'incomplete_response');
+        if(event.type === 'response.completed') completed = true;
         yield event;
       }
       if (done) break;
     }
+    if(!completed) throw new OpenAIError(503, 'incomplete_response');
   } finally { reader.releaseLock(); }
 }

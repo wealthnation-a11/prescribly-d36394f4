@@ -128,11 +128,14 @@
   - Read the live policies and function bodies first, then fix: ai_confidence_logs insert/doctor read, blog_comments (user_id pin, approved flag, published-only read), consultation_sessions completed→cancelled, consultation_messages forged read_at/created_at on insert, call_sessions insert parties, pending_drug_approvals repeat decisions, facilities email column, doctor_availability unavailable slots, call_logs patient financial columns, clarifying_questions read, audit_logs doctor insert, analytics_events admin row read, approved_medications after doctor rejection (remove stale doctor role), steps points, and caller checks or revoked execute on has_role, is_admin(text), enforce_rate_limit, check_rate_limit, doctor_has_active_appointment_with_patient, get_staff_facility_id, get_challenge_leaderboard, check_system_health, check_and_award_step_achievements.
 
 ## SOSA, Health Passport and CareTrack (30 Dec)
-- [ ] Phase 0: Shared own-key OpenAI helper, switch all AI provider calls and friendly fallbacks. Key saved; live AI checks wait for Cloud.
-- [ ] Phase 1: Health Passport intro, record assembly, private uploads, scoped/revocable sharing and view logs.
-- [ ] Phase 2: CareTrack intro, prescription-backed setup, dose tracking and existing phone reminders.
-- [ ] Phase 3: SOSA replaces companion/floating chat, text confirmation and previous-doctor suggestion.
-- [ ] Phase 4: Five-language voice notes, transcription, confirmation and spoken/text fallback.
-- [ ] Phase 5: Shared server-awarded points, configurable rewards, trophies and privacy-safe celebration sharing.
-- [ ] Phase 6: Offline regression/browser checks; live migration/deployment/AI/device/full-journey checks blocked by paused Cloud.
-- Exclude doctor-to-lab ordering, wallet and partner navigation redesign. Do not mark unrelated security findings fixed.
+- [x] Prepared shared own-key OpenAI helper and switched model calls off Lovable AI; key saved securely. Existing diagnosis algorithms and Resend mail preserved.
+- [x] Prepared Health Passport intro, record assembly, private uploads, scoped sharing, revocation and view logs. Dedicated passport-documents bucket avoids inherited clinical-file access.
+- [x] Prepared CareTrack intro, explicit prescription-backed timing, atomic course creation, dose actions, missed-dose guidance and existing phone reminder actions.
+- [x] Prepared SOSA replacement/redirect, five language choices, medical-detail confirmation, optional Passport permission and previous-doctor suggestion linked to paid booking.
+- [x] Prepared voice-note recording/transcription and spoken reply service. Raw recordings are not stored; unverified non-English speech falls back to written replies.
+- [x] Prepared server-awarded shared points, daily/streak badges, administrator settings, doctor course pauses and privacy-safe celebration sharing.
+- [x] Offline checks: 111 regression tests passed; all server files parsed; six simulated-account browser checks covered intros, sharing, timing, SOSA confirmation/replies, nine tiles, prior-doctor links, old-route redirect and dark mode. Compilation passed.
+- [ ] Once Cloud wakes: inspect live source schema/policies, apply supabase/care_features.sql verbatim through migration tool, create private passport-documents bucket (10 MB; PDF/JPEG/PNG/WebP), regenerate types, deploy changed functions (see .lovable/care-deployment.md). Staged SQL has not been applied or validated against live data.
+- [ ] Verify real accounts/ownership/revocation/payment continuity, every AI feature with the saved key, every launch language, actual inbox/device notifications and full patient journey. Waits for Cloud and physical device access. Native sync remains a release step.
+- [ ] Previously selected 25 security issues remain open; inspect live rules and apply only their requested fixes after Cloud resumes.
+- Exclude doctor-to-lab ordering, wallet and partner navigation redesign. No live data, auth settings, email templates or finding statuses changed in this request.

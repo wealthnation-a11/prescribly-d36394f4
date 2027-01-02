@@ -1,3 +1,4 @@
+import DoctorCareTrack from '@/components/care/DoctorCareTrack';
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { APPOINTMENT_COLUMNS, normalizeAppointment } from "@/lib/appointments";
@@ -93,6 +94,7 @@ export default function PatientDetails() {
       showBackButton={true}
     >
       <div className="space-y-6">
+        {id && <DoctorCareTrack patientId={id}/>}
         {isError && <p role="alert" className="text-destructive">Could not load patient records. Please try again.</p>}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-1">

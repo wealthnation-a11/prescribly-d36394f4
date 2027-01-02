@@ -1,0 +1,2 @@
+- Shared patient care illustrations, layouts and doctor-follow-up prompts live here; use existing themes and respect reduced motion. Why: the three tools retain one visual language without changing partner navigation.
+- Passport uploads use private passport-documents storage and the care-services function; views follow scoped, expiring, revocable shares. Why: the old clinical file policies must not widen a new share.

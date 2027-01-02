@@ -52,6 +52,7 @@ const DoctorConsultations = lazy(() => import("./pages/doctor/DoctorConsultation
 const DoctorHomeVisits = lazy(() => import("./pages/doctor/DoctorHomeVisits"));
 const PatientDetails = lazy(() => import("./pages/doctor/PatientDetails"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const CareTrackSettings = lazy(() => import("./pages/admin/CareTrackSettings"));
 const HealthPassport = lazy(() => import("./pages/HealthPassport"));
 const CareTrack = lazy(() => import("./pages/CareTrack"));
 const Sosa = lazy(() => import("./pages/Sosa"));
@@ -306,6 +307,7 @@ const App = () => (
                     <Route path="/doctor-dashboard" element={<ProtectedRoute requireDoctor requireApprovedDoctor><DoctorDashboard /></ProtectedRoute>} />
                     <Route path="/doctor/appointments" element={<DoctorRoute><DoctorAppointments /></DoctorRoute>} />
                     <Route path="/doctor/patients" element={<DoctorRoute><DoctorPatients /></DoctorRoute>} />
+                    <Route path="/doctor/passport/:patientId" element={<DoctorRoute><HealthPassport /></DoctorRoute>} />
                     <Route path="/doctor/patients/:patientId" element={<DoctorRoute><PatientDetails /></DoctorRoute>} />
                     <Route path="/doctor/prescriptions" element={<DoctorRoute><DoctorPrescriptions /></DoctorRoute>} />
                     <Route path="/doctor/pending-prescriptions" element={<DoctorRoute><PendingPrescriptionReview /></DoctorRoute>} />
@@ -317,6 +319,7 @@ const App = () => (
                     <Route path="/doctor/earnings" element={<DoctorRoute><DoctorEarnings /></DoctorRoute>} />
 
                     {/* Admin Routes */}
+                    <Route path="/admin/caretrack-settings" element={<ProtectedRoute requireAdmin><CareTrackSettings /></ProtectedRoute>} />
                     <Route path="/admin" element={<ProtectedRoute requireAdmin><AdminDashboard /></ProtectedRoute>} />
                     <Route path="/admin-dashboard" element={<Navigate to="/admin" replace />} />
                     <Route path="/laboratory" element={<Navigate to="/lab" replace />} />

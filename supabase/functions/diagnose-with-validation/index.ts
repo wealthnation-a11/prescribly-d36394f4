@@ -1,4 +1,4 @@
-import { openaiChat } from "../_shared/openai.ts";
+import { openaiChat, OPENAI_MODELS } from "../_shared/openai.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
@@ -213,7 +213,7 @@ serve(async (req) => {
       .from('ai_confidence_logs')
       .insert({
         diagnosis_session_id: sessionData.id,
-        ai_model: 'gpt-5-2025-08-07',
+        ai_model: OPENAI_MODELS.existing.validatedDiagnosis,
         conditions_analyzed: conditions,
         highest_confidence: validationData.highest_confidence,
         average_confidence: validationData.average_confidence,
@@ -263,7 +263,7 @@ serve(async (req) => {
           action: 'ai_diagnosis_with_validation',
           details: {
             confidence_validation: validationData,
-            ai_model: 'gpt-5-2025-08-07',
+            ai_model: OPENAI_MODELS.existing.validatedDiagnosis,
             performance: {
               total_latency_ms: totalLatency,
               ai_latency_ms: aiLatency
@@ -368,7 +368,7 @@ IMPORTANT: Assign realistic probability scores based on symptom correlation. Eme
 
   try {
     const response = await openaiChat({
-        model: 'gpt-5-2025-08-07',
+        model: OPENAI_MODELS.existing.validatedDiagnosis,
         messages: [
           {
             role: 'system',

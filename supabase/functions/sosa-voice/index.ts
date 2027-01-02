@@ -13,10 +13,9 @@ Deno.serve(async req=>{
   const {data:{user}}=await caller.auth.getUser();if(!user)return json({error:'Please sign in'},401);
   const parsed=Body.safeParse(await req.json());if(!parsed.success)return json({error:'Please record a clear, short voice note'},400);const b=parsed.data;
   const admin=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-  const {data:recent,error:countError}=await admin.from('sosa_voice_requests').select('id',{count:'exact',head:true}).eq('user_id',user.id).gte('created_at',new Date(Date.now()-60000).toISOString());
-  // Fail closed until the rate-limiting table has been deployed.
+  const {count,error:countError}=await admin.from('sosa_voice_requests').select('id',{count:'exact',head:true}).eq('user_id',user.id).gte('created_at',new Date(Date.now()-60000).toISOString());
   if(countError)return json({error:aiUnavailableMessage},503);
-  const {count}=await admin.from('sosa_voice_requests').select('id',{count:'exact',head:true}).eq('user_id',user.id).gte('created_at',new Date(Date.now()-60000).toISOString());if((count||0)>=6)return json({error:'Please wait a minute before sending another voice request'},429);
+  if((count||0)>=6)return json({error:'Please wait a minute before sending another voice request'},429);
   await admin.from('sosa_voice_requests').insert({user_id:user.id});
   if(b.action==='speak'){
    const {data:message,error}=await admin.from('ai_chat_messages').select('content').eq('id',b.message_id).eq('user_id',user.id).eq('role','assistant').single();if(error||!message)return json({error:'Reply not found'},404);

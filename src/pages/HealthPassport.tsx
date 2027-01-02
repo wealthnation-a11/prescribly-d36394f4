@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { FileText, ShieldCheck, Share2, Upload, Pill, FlaskConical, Stethoscope, Eye, LockKeyhole, HeartPulse } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,7 +18,7 @@ import FeatureIntro from '@/components/care/FeatureIntro';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 const sectionOptions=[['prescriptions','Prescriptions','Current and past medicines'],['labs','Lab results','Tests and interpretations'],['visits','Consultations','Visit notes and summaries'],['measurements','Measurements','Your recorded health measurements'],['documents','Uploaded documents','Files you added yourself']];
 export default function HealthPassport(){
- const {user}=useAuth(),prefs=useCarePreferences(),client=useQueryClient(),[params,setParams]=useSearchParams();const patient=params.get('patient'),owner=!patient||patient===user?.id,tab=params.get('tab')||'overview';
+ const {user}=useAuth(),prefs=useCarePreferences(),client=useQueryClient(),[params,setParams]=useSearchParams();const {patientId}=useParams();const patient=patientId||params.get('patient'),owner=!patient||patient===user?.id,tab=params.get('tab')||'overview';
  const seen=prefs.data?.seen_intros?.includes('passport');
  const [sheet,setSheet]=useState<'share'|'upload'|'profile'|null>(null),[selected,setSelected]=useState<any>(null),[doctor,setDoctor]=useState(''),[sections,setSections]=useState(['prescriptions','labs','visits','measurements']),[hours,setHours]=useState('168'),[signed,setSigned]=useState(''),[upload,setUpload]=useState<File|null>(null),[title,setTitle]=useState(''),[category,setCategory]=useState('medical'),[profileForm,setProfileForm]=useState<Record<string,string>>({});
  const records=useQuery({queryKey:[...careKeys.passport,user?.id,patient],enabled:!!user&&(!owner||!!seen),queryFn:()=>careRequest({action:'passport',...(patient?{patient_id:patient}:{})}),retry:false});

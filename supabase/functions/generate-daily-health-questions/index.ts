@@ -1,4 +1,4 @@
-import { openaiChat, logAIError, aiUnavailableMessage } from "../_shared/openai.ts";
+import { openaiChat, OPENAI_MODELS, logAIError, aiUnavailableMessage } from "../_shared/openai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.3";
 import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
@@ -45,7 +45,7 @@ serve(async (req) => {
 Mix categories: mood, sleep, hydration, nutrition, exercise, stress, symptoms, medication, energy, mindfulness.
 Each question must be unique to this date and conversational (under 20 words). Return via the function tool.`;
 
-    const resp = await openaiChat({ model: "gpt-4o-mini",
+    const resp = await openaiChat({ model: OPENAI_MODELS.existing.dailyQuestions,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: `Generate today's 10 unique health check-in questions for ${today}.` },

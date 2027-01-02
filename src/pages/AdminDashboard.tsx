@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { usePageSEO } from "@/hooks/usePageSEO";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -426,6 +427,7 @@ const AdminDashboard = () => {
             <CardDescription>Manage your admin profile and account settings</CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
+            <Link to="/admin/caretrack-settings" className="inline-block rounded-xl border border-primary/20 text-primary font-semibold px-4 py-3 mb-4">Manage CareTrack rewards</Link>
             <AdminProfile />
           </CardContent>
         </Card>

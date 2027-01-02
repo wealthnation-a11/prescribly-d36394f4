@@ -1,4 +1,4 @@
-import { openaiChat } from "../_shared/openai.ts";
+import { openaiChat, OPENAI_MODELS } from "../_shared/openai.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.50.1";
@@ -218,7 +218,7 @@ serve(async (req) => {
     };
 
     const gptReq = await openaiChat({
-        model: 'gpt-4o',
+        model: OPENAI_MODELS.existing.diagnosis,
         temperature: 0.2,
         response_format: { type: 'json_object' },
         messages: [

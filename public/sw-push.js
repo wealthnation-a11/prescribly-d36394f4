@@ -7,6 +7,7 @@ self.addEventListener('push', (event) => {
   try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data && event.data.text() }; }
   const urgent = data.type === 'consultation_waiting';
   const reminder = data.type === 'reminder';
+  const caretrack = /^caretrack(?:-repeat)?:[0-9a-f-]{36}$/.test(data.tag || '');
   const options = {
     body: data.body || 'New notification',
     icon: '/pwa-192x192.png',
@@ -15,15 +16,21 @@ self.addEventListener('push', (event) => {
     renotify: true,
     requireInteraction: urgent || reminder,
     vibrate: urgent ? [600, 200, 600, 200, 600, 200, 1000] : reminder ? [300, 120, 300, 120, 500] : [200, 100, 200],
-    data: { url: data.url || '/', type: data.type },
-    actions: urgent ? [{ action: 'open', title: 'Accept & Connect' }] : [],
+    data: { url: data.url || '/', type: data.type, doseId: caretrack ? data.tag.split(':')[1] : null },
+    actions: caretrack ? [{ action: 'taken', title: 'Mark taken' }, { action: 'snooze', title: 'Snooze 15 min' }] : urgent ? [{ action: 'open', title: 'Accept & Connect' }] : [],
   };
   event.waitUntil(self.registration.showNotification(data.title || 'PrescriblyCare', options));
 });
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || '/', self.location.origin).href;
+  const destination = new URL(event.notification.data?.url || '/', self.location.origin);
+  if (destination.origin !== self.location.origin) return;
+  const doseId = event.notification.data?.doseId;
+  if (doseId && ['taken', 'snooze'].includes(event.action)) {
+    destination.pathname = '/caretrack'; destination.searchParams.set('dose', doseId); destination.searchParams.set('intent', event.action);
+  }
+  const target = destination.href;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const c of list) {

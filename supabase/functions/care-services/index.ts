@@ -6,6 +6,7 @@ const Source=z.enum(['prescriptions','patient_prescriptions','prescriptions_v2']
 const Body=z.discriminatedUnion('action',[
  z.object({action:z.literal('passport'),patient_id:z.string().uuid().optional()}),
  z.object({action:z.literal('prescriptions')}),
+ z.object({action:z.literal('doctor_courses'),patient_id:z.string().uuid()}),
  z.object({action:z.literal('start_course'),source:Source,prescription_id:z.string().uuid(),medication_index:z.number().int().min(0).max(30),times:z.array(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)).min(1).max(4),start_date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),timezone:z.string().min(1).max(100),reminders:z.boolean(),remind_again:z.boolean()}),
  z.object({action:z.literal('document_link'),record_id:z.string().uuid(),passport_document:z.boolean().optional(),patient_id:z.string().uuid().optional()}),
  z.object({action:z.literal('register_document'),path:z.string().max(500),title:z.string().min(1).max(100),filename:z.string().min(1).max(150),mime:z.enum(['application/pdf','image/jpeg','image/png','image/webp']),size:z.number().int().min(1).max(10485760),category:z.enum(['lab','medical'])}),
@@ -30,6 +31,7 @@ Deno.serve(async req=>{
   const {data:{user}}=await caller.auth.getUser();if(!user)return json({error:'Please sign in'},401);
   const input=Body.safeParse(await req.json());if(!input.success)return json({error:'Please check the details you entered'},400);
   const b=input.data,admin=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  if(b.action==='doctor_courses'){const approved=await check<any>(admin.from('doctors').select('id').eq('user_id',user.id).eq('verification_status','approved').maybeSingle());if(!approved)return json({error:'Doctor access required'},403);const plans=await check<any[]>(admin.from('caretrack_plans').select('id,medicine,frequency,status').eq('user_id',b.patient_id).eq('doctor_id',user.id).order('created_at',{ascending:false}).limit(30));return json({plans});}
   if(b.action==='prescriptions')return json({prescriptions:await prescriptions(caller,user.id)});
   if(b.action==='start_course'){
    const rx=(await prescriptions(caller,user.id)).find(r=>r.source===b.source&&r.id===b.prescription_id&&r.medication_index===b.medication_index);

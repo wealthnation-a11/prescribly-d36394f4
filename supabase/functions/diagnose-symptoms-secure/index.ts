@@ -1,4 +1,4 @@
-import { openaiChat } from "../_shared/openai.ts";
+import { openaiChat, OPENAI_MODELS } from "../_shared/openai.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.50.3';
@@ -170,7 +170,7 @@ Important: If ANY symptoms suggest emergency conditions, include high urgency re
 `;
 
     const openaiResponse = await openaiChat({
-        model: 'gpt-4',
+        model: OPENAI_MODELS.existing.secureDiagnosis,
         messages: [
           {
             role: 'system',
@@ -244,7 +244,7 @@ Important: If ANY symptoms suggest emergency conditions, include high urgency re
           details: {
             symptoms_count: sanitizedSymptoms.length,
             conditions_count: aiDiagnosis.conditions?.length || 0,
-            ai_model: 'gpt-4',
+            ai_model: OPENAI_MODELS.existing.secureDiagnosis,
             confidence_scores: aiDiagnosis.conditions?.map(c => c.probability) || []
           }
         }
